@@ -42,6 +42,8 @@ export function VoiceMixer({
   parts,
   myPartId,
   partMix,
+  room,
+  onRoomChange,
   soundMode,
   onSoundModeChange,
   smplrStatus,
@@ -83,7 +85,12 @@ export function VoiceMixer({
               ' · Loading piano…'}
           </p>
           <div className="mt-2">
-            <SoundPicker soundMode={soundMode} onSoundModeChange={onSoundModeChange} />
+            <SoundPicker
+              room={room}
+              onRoomChange={onRoomChange}
+              soundMode={soundMode}
+              onSoundModeChange={onSoundModeChange}
+            />
           </div>
         </div>
         <button

@@ -1,4 +1,4 @@
-import { SoundPicker } from './SoundPicker'
+import { SoundPicker, type SoundProps } from './SoundPicker'
 import { useState } from 'react'
 import type { NormalizedScore } from '@notetool/shared'
 import {
@@ -27,6 +27,8 @@ interface TransportBarProps {
   loopEnabled: boolean
   metronomeEnabled: boolean
   countInEnabled: boolean
+  room: SoundProps['room']
+  onRoomChange: SoundProps['onRoomChange']
   soundMode: SoundMode
   zoom: number
   myPartLabel: string | null
@@ -52,6 +54,8 @@ export function TransportBar({
   loopEnabled,
   metronomeEnabled,
   countInEnabled,
+  room,
+  onRoomChange,
   soundMode,
   zoom,
   myPartLabel,
@@ -342,7 +346,12 @@ export function TransportBar({
         </div>
 
         {/* Sound Mode */}
-        <SoundPicker soundMode={soundMode} onSoundModeChange={onSoundModeChange} />
+        <SoundPicker
+          room={room}
+          onRoomChange={onRoomChange}
+          soundMode={soundMode}
+          onSoundModeChange={onSoundModeChange}
+        />
 
         {/* Score Zoom */}
         <div className="flex items-center gap-1 bg-paper border border-border rounded-xl px-1.5 min-h-[44px]">

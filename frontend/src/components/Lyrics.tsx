@@ -1,3 +1,4 @@
+import { Pronunciation } from './Pronunciation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { NormalizedPart, NormalizedScore } from '@notetool/shared'
 import type { AudioProvider, PlaybackSnapshot } from '../audio/audio-provider'
@@ -58,18 +59,51 @@ export function Lyrics({
     tick()
     return () => cancelAnimationFrame(frame)
   }, [engine, current, snapshot])
+  // Read whole words even if a syllable crosses a bar line.
+  const words = useMemo(() => {
+    const lines = groups.flatMap((g) => g.notes)
+    const start = lines.findIndex((n) => n.measureNumber === snapshot.currentMeasure)
+    if (start < 0) return ''
+    let first = start,
+      last = start + (current?.notes.length ?? 1) - 1
+    while (first > 0 && ['middle', 'end'].includes(lines[first].lyricSyllabic ?? '')) first--
+    while (
+      last + 1 < lines.length &&
+      ['begin', 'middle'].includes(lines[last].lyricSyllabic ?? '')
+    )
+      last++
+    return lines
+      .slice(first, last + 1)
+      .map(
+        (n) =>
+          (n.lyric ?? '') + (['begin', 'middle'].includes(n.lyricSyllabic ?? '') ? '' : ' ')
+      )
+      .join('')
+      .trim()
+  }, [groups, current, snapshot.currentMeasure])
   return (
     <div className="flex-1 overflow-y-auto bg-paper">
-      {verses.length > 1 && (
-        <label className="sticky top-0 block bg-white p-2 text-center">
-          Verse{' '}
-          <select className="p-2" value={verse} onChange={(e) => setSelected(e.target.value)}>
-            {verses.map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-      )}
+      <div className="sticky top-0 z-10">
+        <Pronunciation
+          text={words}
+          bar={snapshot.currentMeasure}
+          playing={snapshot.status === 'playing'}
+        />
+        {verses.length > 1 && (
+          <label className="sticky top-0 block bg-white p-2 text-center">
+            Verse{' '}
+            <select
+              className="p-2"
+              value={verse}
+              onChange={(e) => setSelected(e.target.value)}
+            >
+              {verses.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <div className="mx-auto max-w-3xl px-4 py-[15vh]">
         {groups.map(({ bar, notes }) => {
           const here = bar.measureNumber === snapshot.currentMeasure

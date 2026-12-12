@@ -1,3 +1,4 @@
+import { connectRoom } from './room'
 import { voices, phrasing, vocalBuffer, partSound } from './vocal'
 import {
   buildPlaybackTimeline,
@@ -32,6 +33,7 @@ function getAudioContextCtor(): typeof AudioContext | null {
 
 export class ChoirAudioEngine implements AudioProvider {
   private ctx: AudioContext | null = null
+  private clearRoom?: () => void
   private masterGain: GainNode | null = null
   private compressor: DynamicsCompressorNode | null = null
   private foregroundGain: GainNode | null = null
@@ -50,7 +52,7 @@ export class ChoirAudioEngine implements AudioProvider {
     loopEnabled: false,
     metronomeEnabled: false,
     countInEnabled: true,
-    soundMode: 'choir',
+    soundMode: 'classical',
     myPartId: null,
     partMix: {}
   }
@@ -91,6 +93,7 @@ export class ChoirAudioEngine implements AudioProvider {
       this.masterGain = this.ctx.createGain()
       this.masterGain.gain.value = 0.9
       this.masterGain.connect(this.compressor)
+      this.refreshRoom()
       this.compressor.connect(this.ctx.destination)
 
       this.foregroundGain = this.ctx.createGain()
@@ -212,7 +215,9 @@ export class ChoirAudioEngine implements AudioProvider {
         : this.pausedTimelineSec
 
     const snapBefore = this.getSnapshot()
+    const previousRoom = this.config.room
     this.config = { ...this.config, ...partial }
+    if (this.config.room !== previousRoom) this.refreshRoom()
 
     if (prevSound !== this.config.soundMode) this.ensurePiano()
     const timingChanged =
@@ -384,7 +389,21 @@ export class ChoirAudioEngine implements AudioProvider {
     }
   }
 
+  private refreshRoom() {
+    this.clearRoom?.()
+    if (this.ctx && this.masterGain && this.compressor) {
+      this.clearRoom = connectRoom(
+        this.ctx,
+        this.masterGain,
+        this.compressor,
+        this.config.room ?? 'dry'
+      )
+    }
+  }
+
   dispose(): void {
+    this.clearRoom?.()
+    this.clearRoom = undefined
     this.stop()
     if (this.ctx) {
       void this.ctx.close().catch(() => undefined)
@@ -750,13 +769,13 @@ export class ChoirAudioEngine implements AudioProvider {
     const env = ctx.createGain()
     env.connect(dest)
 
-    if (style === 'choir' || style === 'ooh') {
+    if (style !== 'piano' && style !== 'pure') {
       const part = this.score?.parts.find((p) => p.id === partId)
       const src = ctx.createBufferSource()
       src.buffer = vocalBuffer(ctx, voices(part, midi, style))
       src.loop = true
       src.connect(env)
-      const contour = phrasing(durationSec)
+      const contour = phrasing(durationSec, style)
       env.gain.setValueAtTime(0, when)
       for (const [t, gain] of contour.slice(1))
         env.gain.linearRampToValueAtTime(gain, when + t)

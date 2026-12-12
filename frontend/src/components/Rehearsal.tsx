@@ -1,3 +1,5 @@
+import { Tuning } from './Tuning'
+import { credit } from '../audio/credits'
 import { SoundPicker, type SoundProps } from './SoundPicker'
 import { LoopReview, type PreviousLoops } from './LoopReview'
 import { barLabel } from '../bar-labels'
@@ -279,6 +281,7 @@ function scoreHasVoices(piece: ScoreResultPayload, partId: string) {
   )
 }
 interface RehearsalProps extends SoundProps {
+  target?: number
   previousLoops: PreviousLoops | null
   passages: Passage[]
   copyLoop: (loop: Passage) => void
@@ -304,6 +307,13 @@ interface RehearsalProps extends SoundProps {
   onLibrary: () => void
 }
 export function Rehearsal(p: RehearsalProps) {
+  const [fi, setFi] = useState(() => {
+    try {
+      return localStorage.getItem('choir.home.lang') === 'fi'
+    } catch {
+      return false
+    }
+  })
   const editor = !singer
   const ed = p.piece.job.edition!
   const updated =
@@ -329,20 +339,33 @@ export function Rehearsal(p: RehearsalProps) {
     }
   }
   return (
-    <div className="rehearsal fixed inset-0 z-30 overflow-auto">
+    <div lang={fi ? 'fi' : 'en'} className="rehearsal fixed inset-0 z-30 overflow-auto">
       <div className="mx-auto max-w-4xl px-5 sm:px-10 pb-8">
         <nav className="flex items-center justify-between py-3 sm:py-5 border-b border-border">
           <strong className="inline-flex items-center gap-2 text-brand-700">
             <Music2 size={22} />
             Choir Noter
           </strong>
+          <button
+            className="ml-auto mr-4 px-2 text-sm text-brand-700 font-semibold"
+            onClick={() => {
+              setFi(!fi)
+              try {
+                localStorage.setItem('choir.home.lang', fi ? 'en' : 'fi')
+              } catch {
+                /* Private browsing */
+              }
+            }}
+          >
+            {fi ? 'English' : 'Suomi'}
+          </button>
           {
             <button
               className="inline-flex gap-2 items-center text-sm font-semibold"
               onClick={p.onLibrary}
             >
               <BookOpen size={18} />
-              Songs
+              {fi ? 'Laulut' : 'Songs'}
             </button>
           }
         </nav>
@@ -391,8 +414,14 @@ export function Rehearsal(p: RehearsalProps) {
             </g>
           </svg>
           <p className="kicker">
-            {p.offline ? 'On this device' : 'Rehearsal edition'} · {score.measures.length} bars
-            · {score.defaultTempoBpm} BPM
+            {fi
+              ? p.offline
+                ? 'Tällä laitteella'
+                : 'Harjoitusversio'
+              : p.offline
+                ? 'On this device'
+                : 'Rehearsal edition'}{' '}
+            · {score.measures.length} {fi ? 'tahtia' : 'bars'}· {score.defaultTempoBpm} BPM
           </p>
           <h1 className="relative">{songName(p.piece.job)}</h1>
           <p className="text-muted text-sm">{score.composer}</p>
@@ -415,21 +444,32 @@ export function Rehearsal(p: RehearsalProps) {
             </select>
           </label>
           <button
+            disabled={p.target === undefined}
             onClick={p.onPitch}
             className="px-3 bg-white border border-border rounded-xl font-semibold text-sm"
           >
-            Hear pitch
+            {fi ? 'Kuuntele lähtöääni' : 'Hear pitch'}
           </button>
           <button
             onClick={p.onStart}
             className="px-5 bg-brand-600 rounded-xl text-white font-semibold inline-flex gap-2 items-center"
           >
             <Play size={16} fill="currentColor" />
-            {p.looping ? 'Resume loop' : p.bar === 1 ? 'Start' : 'Resume'} ·{' '}
-            {Math.round(p.speed * 100)}%
+            {fi
+              ? p.looping
+                ? 'Jatka toistoa'
+                : p.bar === 1
+                  ? 'Aloita'
+                  : 'Jatka'
+              : p.looping
+                ? 'Resume loop'
+                : p.bar === 1
+                  ? 'Start'
+                  : 'Resume'}{' '}
+            · {Math.round(p.speed * 100)}%
           </button>
           <button onClick={p.onEnter} className="text-brand-600 px-2 font-semibold text-sm">
-            View score
+            {fi ? 'Näytä nuotit' : 'View score'}
           </button>
         </div>
         {shared && (
@@ -460,9 +500,9 @@ export function Rehearsal(p: RehearsalProps) {
           >
             {(
               [
-                ['my-solo', 'Only me'],
-                ['my-loud', 'With choir'],
-                ['my-muted', 'Without me']
+                ['my-solo', fi ? 'Vain minä' : 'Only me'],
+                ['my-loud', fi ? 'Kuoron kanssa' : 'With choir'],
+                ['my-muted', fi ? 'Ilman minua' : 'Without me']
               ] as const
             ).map(([id, label]) => (
               <button
@@ -478,23 +518,33 @@ export function Rehearsal(p: RehearsalProps) {
               </button>
             ))}
           </div>
-          <SoundPicker soundMode={p.soundMode} onSoundModeChange={p.onSoundModeChange} />
+          <SoundPicker
+            finnish={fi}
+            room={p.room}
+            onRoomChange={p.onRoomChange}
+            soundMode={p.soundMode}
+            onSoundModeChange={p.onSoundModeChange}
+          />
           {(p.looping || p.bar > 1) && (
             <button className="px-2 text-brand-700" onClick={p.onRestart}>
-              Play all from bar 1
+              {fi ? 'Aloita alusta' : 'Play all from bar 1'}
             </button>
           )}
         </div>
+        {p.target !== undefined && <Tuning key={p.partId} target={p.target} fi={fi} />}
         {ed.passages.length > 0 && (
           <section>
-            <h2 className="kicker pb-2">Practice in sections</h2>
+            <h2 className="kicker pb-2">
+              {fi ? 'Harjoittele jaksoissa' : 'Practice in sections'}
+            </h2>
             {ed.passages.map((s, i) => (
               <button key={i} className="section-link" onClick={() => p.onRange(s)}>
                 <span className="text-brand-600 font-mono">0{i + 1}</span>
                 <strong className="flex-1">
                   {s.name}
                   <small className="block text-muted font-normal">
-                    Bars {barLabel(score.measures[s.start - 1])}–
+                    {fi ? 'Tahdit ' : 'Bars '}
+                    {barLabel(score.measures[s.start - 1])}–
                     {barLabel(score.measures[s.end - 1])}
                   </small>
                 </strong>
@@ -507,7 +557,8 @@ export function Rehearsal(p: RehearsalProps) {
         {!!p.plan.order.length && !building && (
           <section className="mt-6">
             <h2 className="kicker mb-2">
-              This week {p.plan.date && ' · ' + new Date(p.plan.date).toLocaleString()}
+              {fi ? 'Tällä viikolla' : 'This week'}{' '}
+              {p.plan.date && ' · ' + new Date(p.plan.date).toLocaleString()}
             </h2>
             <p className="mb-3 text-sm">{p.plan.message}</p>
             {p.plan.order
@@ -594,6 +645,12 @@ export function Rehearsal(p: RehearsalProps) {
             )}
           </div>
         )}
+        <details className="text-xs text-muted mt-6">
+          <summary className="py-3 cursor-pointer">
+            {fi ? 'Ääninäytteiden tiedot' : 'Voice sample credits'}
+          </summary>
+          <p className="break-words">{credit}</p>
+        </details>
       </div>
     </div>
   )

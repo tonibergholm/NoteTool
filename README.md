@@ -4,9 +4,13 @@ Choir Noter turns scores into a private, searchable rehearsal library. Singers c
 
 ## Rehearse a cappella
 
-Choose **A cappella · Ah** for clear entrances or **A cappella · Ooh** for a softer blend. Try **Only me** to learn your line, then **Without me** to sing it against the other parts. The voice mixer also offers piano, piano on your part with the choir behind you, and pure tones.
+New songs start with **Choir · Classical** and no reverb. Choose **Choir · Pop** for shorter attacks. Both use recorded vowels from [VocalSet](THIRD_PARTY.md), licensed separately under CC BY 4.0. Choose **Rehearsal room** or **Cathedral** to hear reflections. Each song remembers these choices on this device. Both sampled sounds work offline in rehearsal books and WAV mixes.
 
-New songs start on Ah. Each song remembers your choice on this device. The vowels are synthesized locally and work offline, including in downloaded rehearsal books and WAV mixes. Lyrics stay on screen.
+Try **Only me** to learn your line, then **Without me** to sing it against the other parts. Synthesized Ah and Ooh, piano, piano on your part with the choir behind you, and pure tones remain available.
+
+- On the rehearsal home screen, choose **Suomi** for Finnish practice controls.
+- Choose **Hear pitch**, then **Check my tuning**. On HTTPS or localhost, grant microphone access to compare a sustained solo note with the entrance. The tuner runs locally for up to 30 seconds. It saves and uploads no audio.
+- Pause in lyrics view to hear the current bar spoken in English, Finnish, Swedish, French, German, Italian or Spanish. This needs lyrics in the score and a local voice installed for the language. Music playback uses vowels throughout.
 
 ## Start locally
 

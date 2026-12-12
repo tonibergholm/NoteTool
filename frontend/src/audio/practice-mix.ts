@@ -1,3 +1,5 @@
+import { credit } from './credits'
+import { addRoom } from './room'
 import { voices, phrasing, rate, partSound } from './vocal'
 import { buildPlaybackTimeline, type NormalizedScore } from '@notetool/shared'
 import type { PlaybackConfig } from './audio-provider'
@@ -12,7 +14,13 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   })
   if (timeline.contentEndSec > 900)
     throw Error('Choose a passage under 15 minutes for export.')
-  const samples = new Float32Array(Math.ceil((timeline.contentEndSec + 0.12) * rate))
+  const samples = new Float32Array(
+    Math.ceil(
+      (timeline.contentEndSec +
+        (config.room === 'church' ? 2.6 : config.room === 'studio' ? 0.65 : 0.12)) *
+        rate
+    )
+  )
   function add(hz: number, start: number, length: number, gain: number, pure = false) {
     const offset = Math.round(start * rate)
     const size = Math.round(length * rate)
@@ -31,14 +39,14 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
     if (!mix || mix.muted || (solo && !mix.solo) || !mix.gain) continue
     const midi = Math.max(24, Math.min(108, event.soundingMidi + 12 * mix.octaveShift))
     const style = partSound(config.soundMode, config.myPartId === event.partId)
-    if (style === 'choir' || style === 'ooh') {
+    if (style !== 'piano' && style !== 'pure') {
       const [left, right] = voices(
         score.parts.find((p) => p.id === event.partId),
         midi,
         style
       )
       const start = Math.round(event.startSec * rate)
-      const points = phrasing(event.durationSec)
+      const points = phrasing(event.durationSec, style)
       let i = 0
       for (let n = 1; n < points.length; n++) {
         const [time, level] = points[n]
@@ -66,13 +74,25 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
     ...(config.metronomeEnabled ? timeline.metronomeClicks : [])
   ])
     add(click.accent ? 1320 : 880, click.timeSec, 0.055, 0.16)
+  addRoom(samples, rate, config.room ?? 'dry')
   let peak = 0
   for (const x of samples) peak = Math.max(peak, Math.abs(x))
   if (!peak) throw Error('The mix is silent. Check the selected range and voice levels.')
-  const buffer = new ArrayBuffer(44 + 2 * samples.length)
+  const pcmEnd = 44 + 2 * samples.length
+  const attribution = config.soundMode === 'classical' || config.soundMode === 'pop'
+  const bytes = new TextEncoder().encode(credit + '\0')
+  const padded = bytes.length + (bytes.length % 2)
+  const buffer = new ArrayBuffer(pcmEnd + (attribution ? 20 + padded : 0))
   const view = new DataView(buffer)
   const label = (index: number, name: string) =>
     new Uint8Array(buffer, index, name.length).set(new TextEncoder().encode(name))
+  if (attribution) {
+    label(pcmEnd, 'LIST')
+    view.setUint32(pcmEnd + 4, 12 + padded, true)
+    label(pcmEnd + 8, 'INFOICMT')
+    view.setUint32(pcmEnd + 16, bytes.length, true)
+    new Uint8Array(buffer, pcmEnd + 20).set(bytes)
+  }
   label(0, 'RIFF')
   view.setUint32(4, buffer.byteLength - 8, true)
   label(8, 'WAVEfmt ')

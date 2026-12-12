@@ -1,3 +1,4 @@
+import { ensemble } from './ensemble'
 import type { SoundMode } from './audio-provider'
 
 export const rate = 22050
@@ -6,6 +7,7 @@ export function partSound(mode: SoundMode, mine: boolean) {
 }
 
 type Vowel = 'choir' | 'ooh'
+export type VocalMode = Vowel | 'classical' | 'pop'
 type Section = { id: string; name: string }
 const cycles = new Map<string, Float32Array[]>()
 const buffers = new WeakMap<Float32Array[], AudioBuffer>()
@@ -49,7 +51,7 @@ function waveform(hz: number, vowel: Vowel, scale: number) {
   return table
 }
 
-export function voices(part: Section | undefined, midi: number, vowel: Vowel) {
+export function voices(part: Section | undefined, midi: number, vowel: VocalMode) {
   midi = Math.max(24, Math.min(108, midi))
   const key = JSON.stringify([part?.id, part?.name, midi, vowel])
   const cached = cycles.get(key)
@@ -71,6 +73,21 @@ export function voices(part: Section | undefined, midi: number, vowel: Vowel) {
   let seed = 12345
   for (const char of key) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const channels =
+    vowel === 'classical' || vowel === 'pop'
+      ? ensemble(midi, name, random, vowel === 'pop', rate)
+      : synthesized(midi, vowel, scale, random, seed)
+  if (cycles.size >= 64) cycles.delete(cycles.keys().next().value!)
+  cycles.set(key, channels)
+  return channels
+}
+function synthesized(
+  midi: number,
+  vowel: Vowel,
+  scale: number,
+  random: () => number,
+  seed: number
+) {
   const hz = 440 * 2 ** ((midi - 69) / 12)
   const length = 2 * rate
   const overlap = 2205
@@ -118,8 +135,6 @@ export function voices(part: Section | undefined, midi: number, vowel: Vowel) {
       channels[1][j] += x * window * (1 + pan)
     }
   }
-  if (cycles.size >= 64) cycles.delete(cycles.keys().next().value!)
-  cycles.set(key, channels)
   return channels
 }
 
@@ -133,7 +148,21 @@ export function vocalBuffer(ctx: AudioContext, channels: Float32Array[]) {
   return buffer
 }
 
-export function phrasing(duration: number) {
+export function phrasing(duration: number, mode: VocalMode = 'choir') {
+  if (mode === 'classical' || mode === 'pop') {
+    const pop = mode === 'pop'
+    const attack = Math.min(pop ? 0.024 : 0.065, duration * 0.22)
+    const release = Math.min(pop ? 0.072 : 0.044, duration * (pop ? 0.3 : 0.18))
+    const swell = Math.min(0.48, duration * 0.5)
+    return [
+      [0, 0],
+      [attack, pop ? 1 : 0.86],
+      [swell, pop ? 0.89 : 1],
+      [duration - release, 0.83],
+      [duration, pop ? 0.12 : 0.42],
+      [duration + (pop ? 0.035 : 0.09), 0]
+    ]
+  }
   const attack = Math.min(0.058, duration * 0.22)
   const hold = duration - Math.min(0.052, duration * 0.24)
   return [

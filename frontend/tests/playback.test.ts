@@ -1,3 +1,5 @@
+import { estimateMidi } from '../src/audio/intonation'
+import { addRoom } from '../src/audio/room'
 import { voices, rate, partSound } from '../src/audio/vocal'
 import { practiceMix } from '../src/audio/practice-mix'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -109,7 +111,7 @@ it('steps up at the audible loop boundary, once per pass and never above full sp
   expect(notes.mock.calls[3][2]).toBeCloseTo(0.06 + 2 / 0.9 + 2 / 0.95 + 2)
 })
 
-it.each(['pure', 'choir', 'ooh'] as const)(
+it.each(['pure', 'choir', 'ooh', 'classical', 'pop'] as const)(
   'renders %s PCM with the selected speed, range and audible voice',
   async (soundMode) => {
     const partId = score.parts[0].id
@@ -160,7 +162,7 @@ it.each([0.75, 1])(
 
 it('keeps the vocal ensemble in tune and gives each section its own sound', () => {
   const alto = score.parts[0]
-  for (const vowel of ['choir', 'ooh'] as const) {
+  for (const vowel of ['choir', 'ooh', 'classical', 'pop'] as const) {
     const [left, right] = voices(alto, 69, vowel)
     expect(left).not.toBe(right)
     expect(voices({ ...alto, id: 'other' }, 69, vowel)[0][100]).not.toEqual(left[100])
@@ -184,4 +186,27 @@ it('keeps the vocal ensemble in tune and gives each section its own sound', () =
   }
   expect(partSound('focus-piano', true)).toBe('piano')
   expect(partSound('focus-piano', false)).toBe('choir')
+})
+
+it('checks solo pitches and rejects silence', () => {
+  const frame = new Float32Array(4096)
+  expect(estimateMidi(frame, 48000)).toBeNull()
+  for (const hz of [82.41, 220, 440, 523.25, 880]) {
+    for (let i = 0; i < frame.length; i++) {
+      const angle = (i * hz * 2 * Math.PI) / 48000
+      frame[i] = 0.6 * Math.sin(angle) + 0.35 * Math.sin(2 * angle)
+    }
+    expect(estimateMidi(frame, 48000)).toBeCloseTo(69 + 12 * Math.log2(hz / 440), 1)
+  }
+})
+it('keeps dry attacks and lets cathedral reflections outlast the rehearsal room', () => {
+  function tail(room: 'church' | 'studio' | 'dry') {
+    const signal = new Float32Array(2 * rate)
+    signal[0] = 1
+    addRoom(signal, rate, room)
+    expect(signal[0]).toBe(1)
+    return signal.slice(rate).reduce((s, x) => s + x * x, 0)
+  }
+  expect(tail('dry')).toBe(0)
+  expect(tail('church')).toBeGreaterThan(tail('studio') + 0.00001)
 })

@@ -1,6 +1,8 @@
+import type { Room } from './room'
 import type { NormalizedScore } from '@notetool/shared'
 
-export type SoundMode = 'focus-piano' | 'piano' | 'choir' | 'ooh' | 'pure'
+export type SoundMode =
+  'classical' | 'pop' | 'focus-piano' | 'piano' | 'choir' | 'ooh' | 'pure'
 
 export type PlaybackStatus = 'stopped' | 'playing' | 'paused'
 
@@ -18,6 +20,7 @@ export interface PlaybackConfig {
   loopEnabled: boolean
   metronomeEnabled: boolean
   countInEnabled: boolean
+  room?: Room
   soundMode: SoundMode
   myPartId: string | null
   partMix: Record<string, PartMixSettings>

@@ -379,7 +379,12 @@ function Passages(p: Props & { close: () => void }) {
           <summary className="font-semibold text-brand-700 py-2 cursor-pointer">
             Sound and score size
           </summary>
-          <SoundPicker soundMode={p.soundMode} onSoundModeChange={p.onSoundModeChange} />
+          <SoundPicker
+            room={p.room}
+            onRoomChange={p.onRoomChange}
+            soundMode={p.soundMode}
+            onSoundModeChange={p.onSoundModeChange}
+          />
           <label className="flex gap-2 py-3">
             <input
               type="checkbox"

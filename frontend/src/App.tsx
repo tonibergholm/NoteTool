@@ -1,3 +1,4 @@
+import type { Room } from './audio/room'
 import { barLabel, sections } from './bar-labels'
 import type { PreviousLoops } from './components/LoopReview'
 import { localFetch, appPath, hosted, base } from './paths'
@@ -125,7 +126,8 @@ export default function App() {
   const [loopEnabled, setLoopEnabled] = useState(false)
   const [metronomeEnabled, setMetronomeEnabled] = useState(false)
   const [countInEnabled, setCountInEnabled] = useState(true)
-  const [soundMode, setSoundMode] = useState<SoundMode>('choir')
+  const [room, setRoom] = useState<Room>('dry')
+  const [soundMode, setSoundMode] = useState<SoundMode>('classical')
   const [zoom, setZoom] = useState(0.9)
 
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(() => engine.getSnapshot())
@@ -198,6 +200,7 @@ export default function App() {
       countInEnabled,
       metronomeEnabled,
       tempoScale,
+      room,
       soundMode,
       bar: snapshot.currentMeasure
     })
@@ -216,6 +219,7 @@ export default function App() {
     countInEnabled,
     metronomeEnabled,
     tempoScale,
+    room,
     soundMode,
     snapshot.currentMeasure
   ])
@@ -253,7 +257,8 @@ export default function App() {
         loopEnabled: saved?.loopEnabled ?? false,
         countInEnabled: saved?.countInEnabled ?? true,
         metronomeEnabled: saved?.metronomeEnabled ?? false,
-        soundMode: saved?.soundMode ?? ('choir' as const)
+        room: saved?.room ?? ('dry' as const),
+        soundMode: saved?.soundMode ?? ('classical' as const)
       }
       setMyPartId(myPartId)
       setPartMix(config.partMix)
@@ -263,6 +268,7 @@ export default function App() {
       setLoopEnabled(config.loopEnabled)
       setCountInEnabled(config.countInEnabled)
       setMetronomeEnabled(config.metronomeEnabled)
+      setRoom(config.room)
       setSoundMode(config.soundMode)
       setZoom(saved?.zoom ?? 0.9)
       setFocus(saved?.focus ?? Boolean(edition))
@@ -677,6 +683,10 @@ export default function App() {
   const myPartObj = payload?.score.parts.find((p) => p.id === myPartId) ?? null
   const myPartLabel = myPartObj ? myPartObj.abbreviation || myPartObj.name : null
 
+  const changeRoom = (next: Room) => {
+    setRoom(next)
+    engine.updateConfig({ room: next })
+  }
   const changeSound = (mode: SoundMode) => {
     setSoundMode(mode)
     engine.updateConfig({ soundMode: mode })
@@ -703,10 +713,14 @@ export default function App() {
     })
     if (!repeat) engine.seekQuarter(payload.score.measures[bar - 1].startQuarter)
   }
+  const target =
+    pitch?.soundingMidi === undefined
+      ? undefined
+      : pitch.soundingMidi + 12 * (partMix[pitch.partId]?.octaveShift ?? 0)
   const cue = () => {
-    if (pitch?.soundingMidi === undefined) return
+    if (target === undefined) return
     if (snapshot.status === 'playing') engine.pause()
-    engine.previewPitch(pitch.soundingMidi + 12 * (partMix[pitch.partId]?.octaveShift ?? 0))
+    engine.previewPitch(target)
   }
   const practice = payload && !tools
   const showSongs = () => {
@@ -735,6 +749,8 @@ export default function App() {
         )}
         {practice && payload ? (
           <PracticeBar
+            room={room}
+            onRoomChange={changeRoom}
             soundMode={soundMode}
             onSoundModeChange={changeSound}
             title={
@@ -776,6 +792,7 @@ export default function App() {
                 countInEnabled,
                 loopEnabled: false,
                 myPartId,
+                room,
                 soundMode
               })
               const a = document.createElement('a')
@@ -923,6 +940,8 @@ export default function App() {
               loopEnabled={loopEnabled}
               metronomeEnabled={metronomeEnabled}
               countInEnabled={countInEnabled}
+              room={room}
+              onRoomChange={changeRoom}
               soundMode={soundMode}
               zoom={zoom}
               myPartLabel={myPartLabel}
@@ -988,6 +1007,8 @@ export default function App() {
         <main className="flex-1 flex min-h-0 overflow-hidden">
           {payload && (
             <VoiceMixer
+              room={room}
+              onRoomChange={changeRoom}
               soundMode={soundMode}
               onSoundModeChange={changeSound}
               drawerOnly={Boolean(practice)}
@@ -1077,6 +1098,9 @@ export default function App() {
       >
         {home && edition && payload && myPartId && (
           <Rehearsal
+            target={songsOpen || uploadOpen ? undefined : target}
+            room={room}
+            onRoomChange={changeRoom}
             soundMode={soundMode}
             onSoundModeChange={changeSound}
             key={payload.job.jobId}

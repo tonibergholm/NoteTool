@@ -56,7 +56,10 @@ export function readPractice(key: string, score: NormalizedScore): Practice | nu
       ![p.focus, p.loopEnabled, p.countInEnabled, p.metronomeEnabled].every(
         (v) => typeof v === 'boolean'
       ) ||
-      !['focus-piano', 'piano', 'pure', 'choir', 'ooh'].includes(p.soundMode) ||
+      (p.room !== undefined && !['dry', 'studio', 'church'].includes(p.room)) ||
+      !['classical', 'pop', 'focus-piano', 'piano', 'pure', 'choir', 'ooh'].includes(
+        p.soundMode
+      ) ||
       !score.parts.some((part) => part.id === p.myPartId)
     )
       return null
