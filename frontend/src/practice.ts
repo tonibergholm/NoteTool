@@ -111,3 +111,25 @@ export function entrance(
       n.durationQuarters > 0
   )
 }
+
+// Part IDs are local to a file. Carry only a singer's explicit section choice
+// between editions and require a unique name match before applying it.
+export function rememberSection(name: string) {
+  try {
+    localStorage.setItem('choir.section.v1', name)
+  } catch {
+    /* Private browsing. */
+  }
+}
+export function preferredSection(score: NormalizedScore) {
+  try {
+    const previous = localStorage.getItem('choir.section.v1')
+    if (!previous) return null
+    const matched = score.parts.filter(
+      (p) => p.name.trim().toLowerCase() === previous.trim().toLowerCase()
+    )
+    return { previous, id: matched.length === 1 ? matched[0].id : null }
+  } catch {
+    return null
+  }
+}

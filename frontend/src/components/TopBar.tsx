@@ -171,7 +171,7 @@ export function TopBar({
             disabled={!payload}
             className="min-h-[44px] px-3 rounded-lg border border-border bg-surface hover:bg-paper text-sm font-medium text-ink inline-flex items-center gap-1.5 disabled:opacity-40"
             aria-label={`Score diagnostics, ${reviewCount} bars to review`}
-            title="Review timing and recognition warnings"
+            title="Review pitch, timing and recognition warnings"
           >
             <Activity className="h-4 w-4 text-muted" />
             <span className="hidden sm:inline">{reviewCount ? 'Review' : 'Diagnostics'}</span>

@@ -4,7 +4,13 @@ December 12, 2026 · Current assessment and proposed roadmap
 
 **The first release should let a singer open this week's piece, hear the correct entrance, practice a difficult passage and return to it tomorrow.** One person prepares and checks each arrangement. Every singer benefits from that work. Start with Alto 2 because the local scan highlights that staff, then test with a second section before committing to the design.
 
-## Pilot update, December 12
+## Release verification
+
+The hosted build now has director and singer access, multi-page photo imports, seven lyric languages, permanent scores, offline practice, correction reports and rehearsal plans. See the [score support matrix](score-support.md) before publishing arrangements. Automated playback tests cover ten loops in mixed meter at both 75% and 100%. The browser test exercises offline restart, reconnecting and explicitly opening a newer revision.
+
+The full pilot arrangement remains a private draft. A staff-position comparison led to pitch and tie corrections. Review now highlights unusual sung registers alongside timing disagreements. One listener confirmed the entrance exercise on the iPad mini. A second section and a week of rehearsal use remain to be evaluated. The following notes describe the initial assessment.
+
+## Initial pilot update, December 12
 
 The local rehearsal edition covers bars 1–16 of Jingle Bells across eight parts. The transcription follows the first two pages, with 7/8 in bars 5, 8, 10 and 13. It targets pitches, syllables and timing. It omits some articulation, dynamics and print layout. Keep the full extraction as a draft. The rest of the arrangement still needs a musical check.
 

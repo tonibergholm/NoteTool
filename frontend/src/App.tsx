@@ -29,7 +29,15 @@ import { EditInspector } from './components/EditInspector'
 import { ScoreCanvas } from './components/ScoreCanvas'
 import { downloaded, downloads } from './offline'
 import { PracticeBar } from './components/PracticeBar'
-import { entrance, lastPiece, readPractice, savePractice, type Passage } from './practice'
+import {
+  entrance,
+  lastPiece,
+  preferredSection,
+  rememberSection,
+  readPractice,
+  savePractice,
+  type Passage
+} from './practice'
 import { TopBar } from './components/TopBar'
 import { TransportBar } from './components/TransportBar'
 import { VoiceMixer, type MixPreset } from './components/VoiceMixer'
@@ -151,6 +159,8 @@ export default function App() {
   const [startupError, setStartupError] = useState<string | null>(null)
 
   const [offline, setOffline] = useState(false)
+  const [resumeReady, setResumeReady] = useState(false)
+  const [confirmSection, setConfirmSection] = useState('')
   const [home, setHome] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const [lyrics, setLyrics] = useState(false)
@@ -222,7 +232,14 @@ export default function App() {
 
       const key = sampleId ? 'sample:' + sampleId : nextPayload.job.jobId
       const saved = readPractice(key, nextPayload.score)
-      const myPartId = saved?.myPartId ?? edition?.partId ?? pickDefaultMyPartId(nextPayload)
+      const preference = edition ? preferredSection(nextPayload.score) : null
+      setConfirmSection(!saved && preference && !preference.id ? preference.previous : '')
+      setResumeReady(!!saved)
+      const myPartId =
+        saved?.myPartId ??
+        preference?.id ??
+        edition?.partId ??
+        pickDefaultMyPartId(nextPayload)
       const config = {
         myPartId,
         partMix: saved?.partMix ?? buildPresetMix(nextPayload, myPartId, 'my-loud', {}),
@@ -293,6 +310,16 @@ export default function App() {
     }
   }, [])
 
+  // Check for new editions on reconnection without interrupting the current bar.
+  useEffect(() => {
+    if (portable.length) return
+    const reconnect = () => {
+      void refreshSavedJobs()
+    }
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [refreshSavedJobs])
+
   // Initial load: health check, samples list, and latest saved score (or default sample)
   useEffect(() => {
     let cancelled = false
@@ -349,9 +376,12 @@ export default function App() {
           }
         } catch {
           try {
-            const result = await downloaded(
-              !requested || requested === 'latest' ? lastPiece() || '' : requested
-            )
+            const copies = await downloads()
+            const id =
+              requested && requested !== 'latest'
+                ? requested
+                : (copies.find((c) => c.jobId === lastPiece())?.jobId ?? copies[0]?.jobId)
+            const result = id ? await downloaded(id) : null
             if (result?.job.edition) {
               if (!cancelled) applyNewScorePayload(result, undefined, true)
               return
@@ -480,6 +510,9 @@ export default function App() {
 
   const handleSelectMyPart = (partId: string) => {
     if (!payload) return
+    const section = payload.score.parts.find((p) => p.id === partId)
+    if (section && payload.job.edition) rememberSection(section.name)
+    setConfirmSection('')
     setMyPartId(partId)
     const nextMix = buildPresetMix(payload, partId, 'my-loud', partMix)
     setPartMix(nextMix)
@@ -1016,6 +1049,7 @@ export default function App() {
             bar={snapshot.currentMeasure}
             offline={offline}
             editions={savedJobs.filter((j) => j.edition && !j.archived)}
+            confirmSection={confirmSection}
             onPart={handleSelectMyPart}
             onChoose={handleOpenSavedJob}
             onEnter={() => {
@@ -1071,6 +1105,24 @@ export default function App() {
         <Songs
           tabletOrigin={tabletOrigin}
           current={payload}
+          resume={
+            payload?.job.edition && myPartObj && !confirmSection && (resumeReady || !home)
+              ? {
+                  label:
+                    myPartObj.name +
+                    ' · Bar ' +
+                    (measure?.printed ?? snapshot.currentMeasure) +
+                    ' · ' +
+                    Math.round(tempoScale * 100) +
+                    '%',
+                  play: () => {
+                    setSongsOpen(false)
+                    setHome(false)
+                    handlePlayPause()
+                  }
+                }
+              : undefined
+          }
           jobs={savedJobs}
           plan={plan}
           close={() => setSongsOpen(false)}

@@ -100,7 +100,10 @@ try {
   await button('Songs').click()
   await button(/Save Morning Song for offline/).click()
   await button('Offline').waitFor()
-  await button('Close songs').click()
+  await p.goto(origin + '?songs=1')
+  await button(/Morning Song.*Resume/).click()
+  await button('Pause').click()
+  await p.goto(origin + '?edition=' + encodeURIComponent(reports[0].jobId))
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await p.context().setOffline(true)
   await p.reload()
@@ -108,19 +111,39 @@ try {
   await button('Play').click()
   await button('Pause').waitFor()
   await button('Pause').click()
+  await button('Open music library').click()
+  const original = await (await fetch(origin + 'api/rehearsal/' + reports[0].jobId)).json()
+  const source = original.job.edition.sourceId
+  const draft = await (await fetch(origin + 'api/jobs/' + source + '/result')).json()
+  const updated = await fetch(origin + 'api/jobs/' + source + '/edition', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'If-Match': draft.revision },
+    body: JSON.stringify({
+      title: 'Morning Song revision',
+      instruction: 'Check the entrance',
+      partId: 'P4',
+      passages: [],
+      reviewed: true
+    })
+  })
+  assert.equal(updated.status, 201)
   await p.context().setOffline(false)
+  await p.getByText('Check the entrance').waitFor()
+  await button('Open new edition').click()
+  await p.getByRole('heading', { name: 'Morning Song revision' }).waitFor()
+  await button('View score').click()
+  assert.equal(await button(/Bright vowels/).count(), 0)
+
   await p.goto(origin + '?library=1')
   await button('Add song').click()
   const photo = await p.screenshot({ type: 'jpeg' })
-  await p
-    .locator('input[accept*="image"]')
-    .setInputFiles(
-      ['one', 'two'].map((name) => ({
-        name: name + '.jpg',
-        mimeType: 'image/jpeg',
-        buffer: photo
-      }))
-    )
+  await p.locator('input[accept*="image"]').setInputFiles(
+    ['one', 'two'].map((name) => ({
+      name: name + '.jpg',
+      mimeType: 'image/jpeg',
+      buffer: photo
+    }))
+  )
   await button('Rotate page 1').click()
   await button('Move page 2 up').click()
   await button('Remove page 2').click()

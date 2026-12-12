@@ -56,6 +56,7 @@ export async function api<T>(url: string, method = 'GET', body?: unknown): Promi
 export type SongList = { jobs: Job[]; plan: ChoirPlan }
 export function Songs({
   tabletOrigin,
+  resume,
   current,
   jobs,
   plan,
@@ -66,6 +67,7 @@ export function Songs({
   refresh
 }: {
   tabletOrigin: string
+  resume?: { label: string; play: () => void }
   current: ScoreResultPayload | null
   jobs: Job[]
   plan: ChoirPlan
@@ -331,6 +333,22 @@ export function Songs({
                   Kirjaudu ulos
                 </button>
               )}
+              {resume &&
+                current &&
+                !search.trim() &&
+                (available.some((j) => j.jobId === current.job.jobId) ||
+                  copies.some((j) => j.jobId === current.job.jobId)) && (
+                  <button
+                    className="flex items-center justify-between gap-3 text-left w-full rounded-xl bg-brand-600 text-white mt-3 p-4"
+                    onClick={resume.play}
+                  >
+                    <span className="min-w-0">
+                      <strong className="block truncate">{songName(current.job)}</strong>
+                      <small>{resume.label}</small>
+                    </span>
+                    <strong className="shrink-0">Resume ▶</strong>
+                  </button>
+                )}
               {(plan.date || plan.message) && (
                 <div className="bg-brand-50 rounded-xl p-4 mt-4">
                   <strong>
@@ -378,7 +396,9 @@ export function Songs({
                   {search
                     ? 'No matching songs.'
                     : singer
-                      ? 'No rehearsal editions available.'
+                      ? copies.length
+                        ? 'Open Offline to choose a saved song.'
+                        : 'No rehearsal editions available.'
                       : 'Add a song or prepare a rehearsal edition from a draft.'}
                 </p>
               )}
@@ -460,8 +480,8 @@ export function Songs({
                 Save rehearsal
               </button>
               <p className="text-muted">
-                All active rehearsal editions are available to singers on this network. Choose
-                which ones appear first.
+                All active rehearsal editions are available to singers. Choose which ones
+                appear first.
               </p>
               {available
                 .filter((j) => !order.includes(j.jobId))

@@ -44,3 +44,37 @@ it('keeps bars beyond the first staff and flags absent and short voices', () => 
   expect(score.parts[1].notes[1].startQuarter).toBe(4)
   expect(reviewBars(score).map((r) => r.spans[0].quarters)).toEqual([2, 0])
 })
+
+it('flags unlikely singing octaves and large leaps even in rhythmically complete bars', () => {
+  const part = (name: string, clef: string, octaves: number[]) =>
+    parseMusicXml(
+      '<score-partwise><part-list><score-part id="V"><part-name>' +
+        name +
+        '</part-name></score-part></part-list><part id="V">' +
+        octaves
+          .map(
+            (octave, i) =>
+              '<measure number="' +
+              (i + 1) +
+              '"><attributes><divisions>1</divisions>' +
+              clef +
+              '</attributes><note><pitch><step>E</step><octave>' +
+              octave +
+              '</octave></pitch><duration>4</duration></note></measure>'
+          )
+          .join('') +
+        '</part></score-partwise>'
+    ).score
+  expect(reviewBars(part('Alto 2', '', [4, 2]))[0].pitchWarnings[0]).toContain('E2')
+  expect(reviewBars(part('Alto', '', [3, 5]))[0].pitchWarnings[0]).toContain('large leap')
+  expect(
+    reviewBars(
+      part(
+        'Tenor',
+        '<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>',
+        [5]
+      )
+    )
+  ).toEqual([])
+  expect(reviewBars(part('Piano', '', [2, 6]))).toEqual([])
+})

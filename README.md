@@ -39,7 +39,7 @@ npm run library -- backup backend/data ../choir-backup
 npm run library -- restore ../choir-backup ../choir-restored
 ```
 
-Run `npm test`, `npm run typecheck`, `npm run build` and `npm run test:browser` with Google Chrome installed. See the [design decisions](docs/decisions.md) and [original assessment](docs/choir-overhaul.md).
+Run `npm test`, `npm run typecheck`, `npm run build` and `npm run test:browser` with Google Chrome installed. See the [score support matrix](docs/score-support.md), [design decisions](docs/decisions.md) and [original assessment](docs/choir-overhaul.md).
 
 ## License
 

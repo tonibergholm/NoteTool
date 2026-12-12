@@ -41,6 +41,7 @@ export function Prepare({
   const [message, setMessage] = useState('')
   const [voice, setVoice] = useState(partId)
   const [selected, setSelected] = useState<Passage[]>([])
+  const chords = source.score.parts.filter((p) => p.notes.some((note) => note.isChord))
   const multi = source.score.parts.filter((p) => new Set(p.notes.map((n) => n.voice)).size > 1)
   return (
     <div className="fixed inset-0 bg-black/40 z-50 grid place-items-center p-3">
@@ -118,7 +119,13 @@ export function Prepare({
         ))}
         {!!warnings && (
           <p className="text-amber-900">
-            Check {warnings} timing flags against the original before sharing.
+            Check {warnings} pitch or timing flags against the original before sharing.
+          </p>
+        )}
+        {!!chords.length && (
+          <p className="text-amber-900">
+            Chord notes share one mixer channel in {chords.map((p) => p.name).join(', ')}.
+            Separate these lines in a notation editor if singers need individual parts.
           </p>
         )}
         {!!multi.length && (
@@ -219,9 +226,12 @@ export function Prepare({
 
 function scoreHasVoices(piece: ScoreResultPayload, partId: string) {
   const part = piece.score.parts.find((p) => p.id === partId)
-  return new Set(part?.notes.map((n) => n.voice)).size > 1
+  return (
+    new Set(part?.notes.map((n) => n.voice)).size > 1 || part?.notes.some((n) => n.isChord)
+  )
 }
 interface RehearsalProps {
+  confirmSection: string
   plan: import('@notetool/shared').ChoirPlan
   piece: ScoreResultPayload
   partId: string
@@ -246,9 +256,11 @@ export function Rehearsal(p: RehearsalProps) {
   const ed = p.piece.job.edition!
   const updated =
     ed.sourceId &&
-    p.editions.find(
-      (j) => j.edition?.sourceId === ed.sourceId && j.createdAt > p.piece.job.createdAt
-    )
+    p.editions
+      .filter(
+        (j) => j.edition?.sourceId === ed.sourceId && j.createdAt > p.piece.job.createdAt
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
   const shared = scoreHasVoices(p.piece, p.partId)
   const [book, setBook] = useState<string[]>([p.piece.job.jobId])
   const [building, setBuilding] = useState(false)
@@ -359,8 +371,23 @@ export function Rehearsal(p: RehearsalProps) {
         </div>
         {shared && (
           <p className="bg-amber-100 rounded-xl p-3 mb-3 text-sm">
-            This staff has multiple voices. Only me plays the whole staff.
+            This staff includes simultaneous notes or multiple voices. Only me plays the whole
+            staff.
           </p>
+        )}
+        {p.confirmSection && (
+          <section className="bg-amber-100 rounded-xl p-4 mb-4 text-sm">
+            <p>
+              Your usual section, {p.confirmSection}, has no unique match in this score. Choose
+              your line above and check the starting pitch.
+            </p>
+            <button
+              className="font-semibold text-brand-700 py-2"
+              onClick={() => p.onPart(p.partId)}
+            >
+              Use {score.parts.find((part) => part.id === p.partId)?.name}
+            </button>
+          </section>
         )}
         <div className="flex flex-wrap gap-2 items-center mb-6 text-sm font-semibold">
           <div

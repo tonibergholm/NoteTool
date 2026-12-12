@@ -370,40 +370,48 @@ export function DiagnosticsDrawer({
           {reviews.length > 0 && (
             <section className="space-y-2">
               <h3 className="font-bold text-amber-900">
-                Check timing in {reviews.length} {reviews.length === 1 ? 'bar' : 'bars'}
+                Review pitch and timing in {reviews.length}{' '}
+                {reviews.length === 1 ? 'bar' : 'bars'}
               </h3>
               <p className="text-sm text-muted">
                 Compare these bars with the original. Pickups and irregular bars can be
                 intentional. Playing outside your current range resets the range and loop.
               </p>
               <div className="flex flex-wrap gap-3 text-xs">
-                {['Missing staff', 'Different lengths', 'Check meter or pickup'].map(
-                  (reason) => {
-                    const group = reviews.filter(
-                      (r) =>
-                        (r.spans.some((s) => !s.quarters)
-                          ? 'Missing staff'
-                          : new Set(r.spans.map((s) => formatSpan(s.quarters))).size > 1
-                            ? 'Different lengths'
-                            : 'Check meter or pickup') === reason
-                    )
-                    return group.length ? (
-                      <button
-                        key={reason}
-                        className="py-2 text-brand-700 font-semibold"
-                        onClick={() => {
-                          setBar(group[0].measure.measureNumber)
-                          setMeter('')
-                        }}
-                      >
-                        {reason} · {group.length}
-                      </button>
-                    ) : null
-                  }
-                )}
+                {[
+                  'Check octave or clef',
+                  'Missing staff',
+                  'Different lengths',
+                  'Check meter or pickup'
+                ].map((reason) => {
+                  const group = reviews.filter((r) =>
+                    reason === 'Check octave or clef'
+                      ? r.pitchWarnings.length > 0
+                      : (r.spans.every((s) => Math.abs(s.quarters - r.expected) <= 0.01) &&
+                        Math.abs(r.measure.durationQuarters - r.expected) <= 0.01
+                          ? null
+                          : r.spans.some((s) => !s.quarters)
+                            ? 'Missing staff'
+                            : new Set(r.spans.map((s) => formatSpan(s.quarters))).size > 1
+                              ? 'Different lengths'
+                              : 'Check meter or pickup') === reason
+                  )
+                  return group.length ? (
+                    <button
+                      key={reason}
+                      className="py-2 text-brand-700 font-semibold"
+                      onClick={() => {
+                        setBar(group[0].measure.measureNumber)
+                        setMeter('')
+                      }}
+                    >
+                      {reason} · {group.length}
+                    </button>
+                  ) : null
+                })}
               </div>
               <div className="max-h-80 overflow-y-auto divide-y divide-amber-200 rounded-xl border border-amber-200 bg-amber-50">
-                {reviews.map(({ measure, expected, spans }) => {
+                {reviews.map(({ measure, expected, spans, pitchWarnings }) => {
                   const groups = new Map<number, string[]>()
                   for (const span of spans) {
                     const length = formatSpan(span.quarters)
@@ -433,6 +441,16 @@ export function DiagnosticsDrawer({
                           Play from here
                         </button>
                       </div>
+                      {pitchWarnings.length > 0 && (
+                        <div className="mb-2">
+                          <p className="font-semibold">
+                            Check octave, clef and voice assignment
+                          </p>
+                          {pitchWarnings.map((warning, index) => (
+                            <p key={index}>{warning}</p>
+                          ))}
+                        </div>
+                      )}
                       <p>
                         Expected {formatSpan(expected)} quarter beats · Playback{' '}
                         {formatSpan(measure.durationQuarters)}

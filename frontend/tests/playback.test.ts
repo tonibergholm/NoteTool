@@ -126,3 +126,30 @@ it('renders PCM with the selected speed, range and audible voice', async () => {
   expect(new DataView(data).getUint32(24, true)).toBe(22050)
   expect(new Int16Array(data, 44).some((n) => n > 20000)).toBe(true)
 })
+
+it.each([0.75, 1])(
+  'keeps the first attack and displayed bar across ten mixed-meter loops at %s',
+  async (tempoScale) => {
+    const { engine, notes } = player()
+    engine.updateConfig({
+      countInEnabled: false,
+      loopEnabled: true,
+      endMeasure: 2,
+      tempoScale
+    })
+    await engine.play(score)
+    const origin = Date.now()
+    const advance = (sec: number) =>
+      vi.advanceTimersByTime(origin + Math.round(sec * 1000) - Date.now())
+    for (let n = 0; n < 10; n++) {
+      const beat = 0.06 + (3.75 * n) / tempoScale
+      advance(beat + 0.07)
+      expect(engine.getSnapshot().currentMeasure).toBe(1)
+      expect(notes.mock.calls[2 * n][2]).toBeCloseTo(beat)
+      advance(beat + 2 / tempoScale + 0.07)
+      expect(engine.getSnapshot().currentMeasure).toBe(2)
+      expect(notes.mock.calls[2 * n + 1][2]).toBeCloseTo(beat + 2 / tempoScale)
+    }
+    expect(notes).toHaveBeenCalledTimes(20)
+  }
+)

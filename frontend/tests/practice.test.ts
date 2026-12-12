@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { parseMusicXml } from '@notetool/shared'
 import {
   entrance,
+  rememberSection,
+  preferredSection,
   lastPiece,
   readPractice,
   savePractice,
@@ -78,4 +80,18 @@ it('keeps bar notes local to the piece and ignores malformed notes', () => {
   expect(readPractice('copy', score)?.notes).toBeUndefined()
   savePractice('draft', { ...saved, notes: JSON.parse('{"A2:2":false}') })
   expect(readPractice('draft', score)?.notes).toEqual({})
+})
+
+it('matches a section across files without guessing about merged or divided voices', () => {
+  rememberSection('Alto 2')
+  expect(preferredSection(score)?.id).toBe('A2')
+  expect(preferredSection({ ...score, parts: [{ ...score.parts[0], id: 'P8' }] })?.id).toBe(
+    'P8'
+  )
+  expect(
+    preferredSection({ ...score, parts: [{ ...score.parts[0], name: 'Alto' }] })?.id
+  ).toBeNull()
+  expect(
+    preferredSection({ ...score, parts: [...score.parts, ...score.parts] })?.id
+  ).toBeNull()
 })

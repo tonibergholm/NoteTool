@@ -54,7 +54,10 @@ if (action !== 'check') {
     throw Error('Use check, backup, or restore SOURCE NEW_FOLDER')
   if (action === 'restore') {
     const manifest = JSON.parse(await readFile(join(source, 'manifest.json'), 'utf8'))
-    if (JSON.stringify(manifest) !== JSON.stringify(before))
+    // Review heuristics evolve independently of the stored music and its checksum.
+    const fingerprint = (data: typeof before) =>
+      JSON.stringify({ ...data, rows: data.rows.map(({ flags, ...stored }) => stored) })
+    if (fingerprint(manifest) !== fingerprint(before))
       throw Error('Backup has changed since verification.')
   }
   await mkdir(resolve(destination, '..'), { recursive: true })
