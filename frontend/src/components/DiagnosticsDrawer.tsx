@@ -1,3 +1,4 @@
+import { compareScores } from '../compare'
 import { useEffect, useState, useRef } from 'react'
 import {
   extractMusicXmlFromBuffer,
@@ -109,45 +110,19 @@ export function DiagnosticsDrawer({
         file.name
       )
       const other = parseMusicXml(xml).score
-      function signature(s: NormalizedScore) {
-        const bars = s.measures.map((m) => [
-          m.beats + '/' + m.beatType,
-          JSON.stringify(m.grouping)
-        ])
-        s.parts.forEach((p, i) =>
-          p.notes.forEach((n) =>
-            bars[n.measureNumber - 1]?.push(
-              [
-                i,
-                n.staff,
-                n.voice,
-                n.startQuarter - s.measures[n.measureNumber - 1].startQuarter,
-                n.durationQuarters,
-                n.soundingMidi,
-                n.lyric,
-                JSON.stringify(n.verses),
-                n.tieStart,
-                n.tieStop
-              ].join('|')
-            )
-          )
-        )
-        return bars.map((b) => JSON.stringify(b))
-      }
-      const a = signature(score),
-        b = signature(other)
-      const changed = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => i).filter(
-        (i) => a[i] !== b[i]
-      )
+      const changes = Object.entries(compareScores(score, other))
+      const summary = changes
+        .map(([label, indices]) => label + ' · ' + indices.join(', '))
+        .join('\n')
       setComparison(
-        other.parts.length +
-          ' parts, ' +
-          b.length +
-          ' bars. ' +
-          (changed.length
-            ? 'Changed bars by part order · ' + changed.map((i) => i + 1).join(', ')
-            : 'No note, word or meter changes detected.') +
-          ' Use Add song to import the corrected copy.'
+        [
+          other.parts.length +
+            ' parts, ' +
+            other.measures.length +
+            ' bars, compared by part order.',
+          summary || 'No changes detected in notes, lyrics, meter or tempo.',
+          'Use Add song to import the corrected copy.'
+        ].join('\n')
       )
     } catch (e) {
       setComparison((e as Error).message)
@@ -363,7 +338,9 @@ export function DiagnosticsDrawer({
                     if (f) void compare(f)
                   }}
                 />
-                <p>{comparison}</p>
+                <p role="status" className="whitespace-pre-line">
+                  {comparison}
+                </p>
               </details>
             </section>
           )}

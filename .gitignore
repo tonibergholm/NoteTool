@@ -21,3 +21,5 @@ Choir-access.txt
 !samples/*.musicxml
 *.tgz
 *.wav
+*.mscz
+*.mscx
