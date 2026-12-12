@@ -1,3 +1,4 @@
+import { SoundPicker, type SoundProps } from './SoundPicker'
 import { useState } from 'react'
 import {
   AlertTriangle,
@@ -19,7 +20,7 @@ import {
 import type { Passage } from '../practice'
 import type { PlaybackSnapshot } from '../audio/audio-provider'
 
-interface Props {
+interface Props extends SoundProps {
   lyrics: boolean
   onLyrics?: () => void
   title: string
@@ -378,6 +379,7 @@ function Passages(p: Props & { close: () => void }) {
           <summary className="font-semibold text-brand-700 py-2 cursor-pointer">
             Sound and score size
           </summary>
+          <SoundPicker soundMode={p.soundMode} onSoundModeChange={p.onSoundModeChange} />
           <label className="flex gap-2 py-3">
             <input
               type="checkbox"

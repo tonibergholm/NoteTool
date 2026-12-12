@@ -1,6 +1,6 @@
 import type { NormalizedScore } from '@notetool/shared'
 
-export type SoundMode = 'focus-piano' | 'piano' | 'choir' | 'pure'
+export type SoundMode = 'focus-piano' | 'piano' | 'choir' | 'ooh' | 'pure'
 
 export type PlaybackStatus = 'stopped' | 'playing' | 'paused'
 

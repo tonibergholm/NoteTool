@@ -2,6 +2,12 @@
 
 Choir Noter turns scores into a private, searchable rehearsal library. Singers can listen to their own line, rehearse a few bars slowly, then mute their part and sing with the others. A director prepares each edition once.
 
+## Rehearse a cappella
+
+Choose **A cappella · Ah** for clear entrances or **A cappella · Ooh** for a softer blend. Try **Only me** to learn your line, then **Without me** to sing it against the other parts. The voice mixer also offers piano, piano on your part with the choir behind you, and pure tones.
+
+New songs start on Ah. Each song remembers your choice on this device. The vowels are synthesized locally and work offline, including in downloaded rehearsal books and WAV mixes. Lyrics stay on screen.
+
 ## Start locally
 
 Use Node.js 24 and npm. From the project root run

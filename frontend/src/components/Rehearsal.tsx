@@ -1,3 +1,4 @@
+import { SoundPicker, type SoundProps } from './SoundPicker'
 import { LoopReview, type PreviousLoops } from './LoopReview'
 import { barLabel } from '../bar-labels'
 import { expandRepeats, splitStaff } from '@notetool/shared'
@@ -277,7 +278,7 @@ function scoreHasVoices(piece: ScoreResultPayload, partId: string) {
     new Set(part?.notes.map((n) => n.voice)).size > 1 || part?.notes.some((n) => n.isChord)
   )
 }
-interface RehearsalProps {
+interface RehearsalProps extends SoundProps {
   previousLoops: PreviousLoops | null
   passages: Passage[]
   copyLoop: (loop: Passage) => void
@@ -477,6 +478,7 @@ export function Rehearsal(p: RehearsalProps) {
               </button>
             ))}
           </div>
+          <SoundPicker soundMode={p.soundMode} onSoundModeChange={p.onSoundModeChange} />
           {(p.looping || p.bar > 1) && (
             <button className="px-2 text-brand-700" onClick={p.onRestart}>
               Play all from bar 1

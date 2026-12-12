@@ -27,7 +27,7 @@
 
 - Keep personal settings and named passages in versioned localStorage entries by job or sample. Persist the measure number on transport transitions. Score edits remain separate.
 - The production service worker caches the app shell and hashed assets. Cache Storage holds only scores explicitly downloaded through the library, excluding diagnostic logs and source PDFs. Offline copies are read-only and refreshed manually. No API responses are intercepted by the worker.
-- Use OSMD instrument visibility for the selected staff while scheduling the full ensemble. The pitch cue uses the built-in piano and respects the selected part's octave shift.
+- Use OSMD instrument visibility for the selected staff while scheduling the full ensemble. The pitch cue follows the selected sound and respects the selected part's octave shift.
 
 ## 2026-12-12 · Rehearsal editions
 
@@ -45,3 +45,7 @@ Export selected editions as a standalone HTML book using the production player's
 - An edition retains its draft ID and revision. An optional series ID groups explicitly linked reimports. Existing editions use their draft ID as the group. Loop transfer requires confirmation for each passage, including when a printed bar label matches.
 
 - Hosted directors can issue individual singer keys. The app writes a private roster of display names, creation dates, IDs and key digests, separate from the server-managed bootstrap keys and musical backups. Revoke removes a roster entry and its live sessions. The app never sends invitations automatically.
+
+## 2026-12-12 · A cappella rehearsal
+
+Use four synthesized voices per staff with section-specific vowel resonances and independently varied vibrato. Cache up to 64 stereo loops for live playback. The mono WAV renderer uses the same voices and phrasing. This keeps practice available offline without sending scores to a service. Load piano samples only when a piano mode is selected. Keep existing song preferences and start new songs on Ah.

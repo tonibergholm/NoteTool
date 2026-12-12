@@ -1,3 +1,4 @@
+import { voices, phrasing, vocalBuffer, partSound } from './vocal'
 import {
   buildPlaybackTimeline,
   type NormalizedScore,
@@ -49,7 +50,7 @@ export class ChoirAudioEngine implements AudioProvider {
     loopEnabled: false,
     metronomeEnabled: false,
     countInEnabled: true,
-    soundMode: 'focus-piano',
+    soundMode: 'choir',
     myPartId: null,
     partMix: {}
   }
@@ -101,10 +102,8 @@ export class ChoirAudioEngine implements AudioProvider {
       this.metronomeGain.connect(this.masterGain)
 
       this.syncAllGainNodes()
-      if (!document.getElementById('choir-edition')) this.initSmplrPianoInBackground()
-      else this.smplrStatus = 'fallback'
     }
-
+    this.ensurePiano()
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume()
     }
@@ -125,7 +124,25 @@ export class ChoirAudioEngine implements AudioProvider {
     this.unlock()
     if (!this.ctx || !this.masterGain) return
     this.stopActiveVoices()
-    this.triggerWebAudioNote(this.masterGain, midi, this.ctx.currentTime + 0.03, 1.4, 'piano')
+    this.triggerWebAudioNote(
+      this.masterGain,
+      midi,
+      this.ctx.currentTime + 0.03,
+      1.4,
+      partSound(this.config.soundMode, true),
+      this.config.myPartId
+    )
+  }
+
+  private ensurePiano() {
+    if (
+      !this.ctx ||
+      this.smplrStatus !== 'idle' ||
+      !['piano', 'focus-piano'].includes(this.config.soundMode)
+    )
+      return
+    if (document.getElementById('choir-edition')) this.smplrStatus = 'fallback'
+    else this.initSmplrPianoInBackground()
   }
 
   private initSmplrPianoInBackground(): void {
@@ -183,6 +200,7 @@ export class ChoirAudioEngine implements AudioProvider {
 
   updateConfig(partial: Partial<PlaybackConfig>): void {
     const prevTempo = this.config.tempoScale
+    const prevSound = this.config.soundMode
     const prevStart = this.config.startMeasure
     const prevEnd = this.config.endMeasure
     const prevCountIn = this.config.countInEnabled
@@ -196,7 +214,9 @@ export class ChoirAudioEngine implements AudioProvider {
     const snapBefore = this.getSnapshot()
     this.config = { ...this.config, ...partial }
 
+    if (prevSound !== this.config.soundMode) this.ensurePiano()
     const timingChanged =
+      prevSound !== this.config.soundMode ||
       prevTempo !== this.config.tempoScale ||
       prevStart !== this.config.startMeasure ||
       prevEnd !== this.config.endMeasure ||
@@ -706,16 +726,14 @@ export class ChoirAudioEngine implements AudioProvider {
     const partGain = this.getOrCreatePartGain(partId)
     if (!partGain) return
 
-    const synthStyle: 'piano' | 'choir' | 'pure' =
-      mode === 'pure'
-        ? 'pure'
-        : mode === 'choir'
-          ? 'choir'
-          : mode === 'focus-piano' && !isMyPart
-            ? 'choir'
-            : 'piano'
-
-    this.triggerWebAudioNote(partGain, midi, when, durationSec, synthStyle)
+    this.triggerWebAudioNote(
+      partGain,
+      midi,
+      when,
+      durationSec,
+      partSound(mode, isMyPart),
+      partId
+    )
   }
 
   private triggerWebAudioNote(
@@ -723,7 +741,8 @@ export class ChoirAudioEngine implements AudioProvider {
     midi: number,
     when: number,
     durationSec: number,
-    style: 'piano' | 'choir' | 'pure'
+    style: ReturnType<typeof partSound>,
+    partId: string | null
   ): void {
     if (!this.ctx) return
     const ctx = this.ctx
@@ -731,12 +750,22 @@ export class ChoirAudioEngine implements AudioProvider {
     const env = ctx.createGain()
     env.connect(dest)
 
-    const releaseSec =
-      style === 'choir'
-        ? Math.min(0.1, Math.max(0.035, durationSec * 0.4))
-        : style === 'piano'
-          ? 0.1
-          : 0.045
+    if (style === 'choir' || style === 'ooh') {
+      const part = this.score?.parts.find((p) => p.id === partId)
+      const src = ctx.createBufferSource()
+      src.buffer = vocalBuffer(ctx, voices(part, midi, style))
+      src.loop = true
+      src.connect(env)
+      const contour = phrasing(durationSec)
+      env.gain.setValueAtTime(0, when)
+      for (const [t, gain] of contour.slice(1))
+        env.gain.linearRampToValueAtTime(gain, when + t)
+      src.start(when, when % src.buffer.duration)
+      src.stop(when + contour[contour.length - 1][0])
+      this.trackVoice(src, env)
+      return
+    }
+    const releaseSec = style === 'piano' ? 0.1 : 0.045
     const endAt = when + Math.max(0.05, durationSec) + releaseSec
 
     if (style === 'pure') {
@@ -794,42 +823,9 @@ export class ChoirAudioEngine implements AudioProvider {
       this.trackVoice(osc2)
       return
     }
-
-    // Warm vocal choir formant pad
-    const oscA = ctx.createOscillator()
-    const oscB = ctx.createOscillator()
-    oscA.type = 'sawtooth'
-    oscB.type = 'triangle'
-    oscA.frequency.setValueAtTime(freq, when)
-    oscB.frequency.setValueAtTime(freq, when)
-    oscA.detune.setValueAtTime(-5, when)
-    oscB.detune.setValueAtTime(5, when)
-
-    const formant = ctx.createBiquadFilter()
-    formant.type = 'bandpass'
-    formant.frequency.setValueAtTime(Math.min(1400, Math.max(550, freq * 2.2)), when)
-    formant.Q.value = 1.6
-
-    const attack = Math.min(0.018, durationSec * 0.14)
-    env.gain.setValueAtTime(0.0001, when)
-    env.gain.linearRampToValueAtTime(0.22, when + attack)
-    env.gain.setValueAtTime(0.19, Math.max(when + attack + 0.01, when + durationSec))
-    env.gain.exponentialRampToValueAtTime(0.0001, endAt)
-
-    oscA.connect(formant)
-    oscB.connect(formant)
-    formant.connect(env)
-
-    oscA.start(when)
-    oscB.start(when)
-    oscA.stop(endAt + 0.02)
-    oscB.stop(endAt + 0.02)
-
-    this.trackVoice(oscA, env)
-    this.trackVoice(oscB)
   }
 
-  private trackVoice(osc: OscillatorNode, env?: GainNode): void {
+  private trackVoice(osc: OscillatorNode | AudioBufferSourceNode, env?: GainNode): void {
     const voice: ActiveVoice = {
       stop: () => {
         try {

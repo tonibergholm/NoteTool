@@ -1,3 +1,4 @@
+import { SoundPicker, type SoundProps } from './SoundPicker'
 import { useState } from 'react'
 import type { NormalizedPart } from '@notetool/shared'
 import { Check, Pencil, Star, Volume2, VolumeX, X } from 'lucide-react'
@@ -5,7 +6,7 @@ import type { PartMixSettings } from '../audio/audio-provider'
 
 export type MixPreset = 'my-loud' | 'my-solo' | 'my-muted' | 'balanced'
 
-interface VoiceMixerProps {
+interface VoiceMixerProps extends SoundProps {
   drawerOnly: boolean
   parts: NormalizedPart[]
   myPartId: string | null
@@ -41,6 +42,8 @@ export function VoiceMixer({
   parts,
   myPartId,
   partMix,
+  soundMode,
+  onSoundModeChange,
   smplrStatus,
   isMobileOpen,
   onCloseMobile,
@@ -74,13 +77,14 @@ export function VoiceMixer({
         <div>
           <h2 className="font-bold text-base text-ink">Voice Mixer</h2>
           <p className="text-xs text-muted">
-            Tap ★ to mark your part •{' '}
-            {smplrStatus === 'ready'
-              ? 'Grand Piano ready'
-              : smplrStatus === 'loading'
-                ? 'Loading piano samples...'
-                : 'Built-in Web Audio synth'}
+            Tap ★ to mark your part
+            {['piano', 'focus-piano'].includes(soundMode) &&
+              smplrStatus === 'loading' &&
+              ' · Loading piano…'}
           </p>
+          <div className="mt-2">
+            <SoundPicker soundMode={soundMode} onSoundModeChange={onSoundModeChange} />
+          </div>
         </div>
         <button
           type="button"

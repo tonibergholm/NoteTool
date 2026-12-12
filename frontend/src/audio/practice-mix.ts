@@ -1,9 +1,9 @@
+import { voices, phrasing, rate, partSound } from './vocal'
 import { buildPlaybackTimeline, type NormalizedScore } from '@notetool/shared'
 import type { PlaybackConfig } from './audio-provider'
 
 // Render a single pass in mono without requesting samples or recording the device.
 export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
-  const rate = 22050
   const timeline = buildPlaybackTimeline(score, {
     tempoScale: config.tempoScale,
     startMeasure: config.startMeasure,
@@ -13,33 +13,59 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   if (timeline.contentEndSec > 900)
     throw Error('Choose a passage under 15 minutes for export.')
   const samples = new Float32Array(Math.ceil((timeline.contentEndSec + 0.12) * rate))
-  function add(hz: number, start: number, length: number, gain: number) {
+  function add(hz: number, start: number, length: number, gain: number, pure = false) {
     const offset = Math.round(start * rate)
     const size = Math.round(length * rate)
     const step = (2 * Math.PI * hz) / rate
     for (let i = 0; i < size && i + offset < samples.length; i++) {
       const envelope =
-        Math.min(1, i / 100, (size - i) / 240) * (0.55 + 0.45 * Math.exp((-4 * i) / rate))
+        Math.min(1, i / 100, (size - i) / 240) *
+        (pure ? 0.8 : 0.55 + 0.45 * Math.exp((-4 * i) / rate))
       samples[offset + i] +=
-        gain * envelope * (Math.sin(step * i) + 0.2 * Math.sin(2 * step * i))
+        gain * envelope * (Math.sin(step * i) + (pure ? 0 : 0.2 * Math.sin(2 * step * i)))
     }
   }
   const solo = Object.values(config.partMix).some((v) => v.solo)
   for (const event of timeline.events) {
     const mix = config.partMix[event.partId]
     if (!mix || mix.muted || (solo && !mix.solo) || !mix.gain) continue
+    const midi = Math.max(24, Math.min(108, event.soundingMidi + 12 * mix.octaveShift))
+    const style = partSound(config.soundMode, config.myPartId === event.partId)
+    if (style === 'choir' || style === 'ooh') {
+      const [left, right] = voices(
+        score.parts.find((p) => p.id === event.partId),
+        midi,
+        style
+      )
+      const start = Math.round(event.startSec * rate)
+      const points = phrasing(event.durationSec)
+      let i = 0
+      for (let n = 1; n < points.length; n++) {
+        const [time, level] = points[n]
+        const end = Math.round(time * rate)
+        let gain = points[n - 1][1]
+        const slope = (level - gain) / Math.max(1, end - i)
+        for (; i < end && start + i < samples.length; i++) {
+          const j = (i + start) % left.length
+          samples[start + i] += mix.gain * gain * (left[j] + right[j]) * 0.5
+          gain += slope
+        }
+      }
+      continue
+    }
     add(
-      440 * 2 ** ((event.soundingMidi - 69) / 12 + mix.octaveShift),
+      440 * 2 ** ((midi - 69) / 12),
       event.startSec,
       event.durationSec,
-      mix.gain
+      mix.gain * 0.28,
+      style === 'pure'
     )
   }
   for (const click of [
     ...timeline.countInClicks,
     ...(config.metronomeEnabled ? timeline.metronomeClicks : [])
   ])
-    add(click.accent ? 1320 : 880, click.timeSec, 0.055, 0.55)
+    add(click.accent ? 1320 : 880, click.timeSec, 0.055, 0.16)
   let peak = 0
   for (const x of samples) peak = Math.max(peak, Math.abs(x))
   if (!peak) throw Error('The mix is silent. Check the selected range and voice levels.')

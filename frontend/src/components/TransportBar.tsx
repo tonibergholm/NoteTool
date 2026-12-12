@@ -1,3 +1,4 @@
+import { SoundPicker } from './SoundPicker'
 import { useState } from 'react'
 import type { NormalizedScore } from '@notetool/shared'
 import {
@@ -213,7 +214,9 @@ export function TransportBar({
               <button
                 type="button"
                 onClick={() =>
-                  onTempoScaleChange(Math.max(0.5, Math.round((tempoScale - 0.05) * 100) / 100))
+                  onTempoScaleChange(
+                    Math.max(0.5, Math.round((tempoScale - 0.05) * 100) / 100)
+                  )
                 }
                 aria-label="Slow down tempo"
                 className="h-9 w-9 rounded-lg hover:bg-surface inline-flex items-center justify-center text-ink"
@@ -248,7 +251,9 @@ export function TransportBar({
               <button
                 type="button"
                 onClick={() =>
-                  onTempoScaleChange(Math.min(2.0, Math.round((tempoScale + 0.05) * 100) / 100))
+                  onTempoScaleChange(
+                    Math.min(2.0, Math.round((tempoScale + 0.05) * 100) / 100)
+                  )
                 }
                 aria-label="Speed up tempo"
                 className="h-9 w-9 rounded-lg hover:bg-surface inline-flex items-center justify-center text-ink"
@@ -266,9 +271,7 @@ export function TransportBar({
             onClick={onToggleLoop}
             aria-pressed={loopEnabled}
             className={`min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
-              loopEnabled
-                ? 'bg-brand-600 text-white'
-                : 'text-ink hover:bg-surface'
+              loopEnabled ? 'bg-brand-600 text-white' : 'text-ink hover:bg-surface'
             }`}
           >
             <Repeat className="h-3.5 w-3.5" />
@@ -339,17 +342,7 @@ export function TransportBar({
         </div>
 
         {/* Sound Mode */}
-        <select
-          aria-label="Playback sound mode"
-          value={soundMode}
-          onChange={(e) => onSoundModeChange(e.target.value as SoundMode)}
-          className="min-h-[44px] rounded-xl border border-border bg-paper px-3 text-xs font-semibold text-ink"
-        >
-          <option value="focus-piano">Sound: My Part Piano</option>
-          <option value="piano">Sound: Grand Piano</option>
-          <option value="choir">Sound: Choir Voices</option>
-          <option value="pure">Sound: Pure Tones</option>
-        </select>
+        <SoundPicker soundMode={soundMode} onSoundModeChange={onSoundModeChange} />
 
         {/* Score Zoom */}
         <div className="flex items-center gap-1 bg-paper border border-border rounded-xl px-1.5 min-h-[44px]">

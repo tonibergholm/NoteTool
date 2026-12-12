@@ -125,7 +125,7 @@ export default function App() {
   const [loopEnabled, setLoopEnabled] = useState(false)
   const [metronomeEnabled, setMetronomeEnabled] = useState(false)
   const [countInEnabled, setCountInEnabled] = useState(true)
-  const [soundMode, setSoundMode] = useState<SoundMode>('focus-piano')
+  const [soundMode, setSoundMode] = useState<SoundMode>('choir')
   const [zoom, setZoom] = useState(0.9)
 
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot>(() => engine.getSnapshot())
@@ -253,7 +253,7 @@ export default function App() {
         loopEnabled: saved?.loopEnabled ?? false,
         countInEnabled: saved?.countInEnabled ?? true,
         metronomeEnabled: saved?.metronomeEnabled ?? false,
-        soundMode: saved?.soundMode ?? ('focus-piano' as const)
+        soundMode: saved?.soundMode ?? ('choir' as const)
       }
       setMyPartId(myPartId)
       setPartMix(config.partMix)
@@ -677,6 +677,10 @@ export default function App() {
   const myPartObj = payload?.score.parts.find((p) => p.id === myPartId) ?? null
   const myPartLabel = myPartObj ? myPartObj.abbreviation || myPartObj.name : null
 
+  const changeSound = (mode: SoundMode) => {
+    setSoundMode(mode)
+    engine.updateConfig({ soundMode: mode })
+  }
   const pitch = useMemo(
     () => payload && entrance(payload.score, myPartId, snapshot.currentMeasure, endMeasure),
     [payload, myPartId, snapshot.currentMeasure, endMeasure]
@@ -731,6 +735,8 @@ export default function App() {
         )}
         {practice && payload ? (
           <PracticeBar
+            soundMode={soundMode}
+            onSoundModeChange={changeSound}
             title={
               (offline ? 'Offline · ' : '') +
               (edition?.title || payload.score.title || payload.job.fileName)
@@ -954,10 +960,7 @@ export default function App() {
                 setCountInEnabled(next)
                 engine.updateConfig({ countInEnabled: next })
               }}
-              onSoundModeChange={(mode) => {
-                setSoundMode(mode)
-                engine.updateConfig({ soundMode: mode })
-              }}
+              onSoundModeChange={changeSound}
               onZoomChange={setZoom}
               onOpenMobileMixer={() => setMobileMixerOpen(true)}
             />
@@ -985,6 +988,8 @@ export default function App() {
         <main className="flex-1 flex min-h-0 overflow-hidden">
           {payload && (
             <VoiceMixer
+              soundMode={soundMode}
+              onSoundModeChange={changeSound}
               drawerOnly={Boolean(practice)}
               parts={payload.score.parts}
               myPartId={myPartId}
@@ -1072,6 +1077,8 @@ export default function App() {
       >
         {home && edition && payload && myPartId && (
           <Rehearsal
+            soundMode={soundMode}
+            onSoundModeChange={changeSound}
             key={payload.job.jobId}
             plan={plan}
             piece={payload}

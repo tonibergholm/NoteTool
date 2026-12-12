@@ -1,3 +1,4 @@
+import { voices, rate, partSound } from '../src/audio/vocal'
 import { practiceMix } from '../src/audio/practice-mix'
 import { afterEach, expect, it, vi } from 'vitest'
 import { parseMusicXml } from '@notetool/shared'
@@ -108,24 +109,27 @@ it('steps up at the audible loop boundary, once per pass and never above full sp
   expect(notes.mock.calls[3][2]).toBeCloseTo(0.06 + 2 / 0.9 + 2 / 0.95 + 2)
 })
 
-it('renders PCM with the selected speed, range and audible voice', async () => {
-  const partId = score.parts[0].id
-  const blob = practiceMix(score, {
-    startMeasure: 1,
-    endMeasure: 1,
-    myPartId: partId,
-    tempoScale: 1,
-    countInEnabled: false,
-    loopEnabled: false,
-    metronomeEnabled: false,
-    soundMode: 'pure',
-    partMix: { [partId]: { gain: 1, muted: false, solo: true, octaveShift: 0 } }
-  })
-  const data = await blob.arrayBuffer()
-  expect(new TextDecoder().decode(data.slice(0, 4))).toBe('RIFF')
-  expect(new DataView(data).getUint32(24, true)).toBe(22050)
-  expect(new Int16Array(data, 44).some((n) => n > 20000)).toBe(true)
-})
+it.each(['pure', 'choir', 'ooh'] as const)(
+  'renders %s PCM with the selected speed, range and audible voice',
+  async (soundMode) => {
+    const partId = score.parts[0].id
+    const blob = practiceMix(score, {
+      startMeasure: 1,
+      endMeasure: 1,
+      myPartId: partId,
+      tempoScale: 1,
+      countInEnabled: false,
+      loopEnabled: false,
+      metronomeEnabled: false,
+      soundMode,
+      partMix: { [partId]: { gain: 1, muted: false, solo: true, octaveShift: 0 } }
+    })
+    const data = await blob.arrayBuffer()
+    expect(new TextDecoder().decode(data.slice(0, 4))).toBe('RIFF')
+    expect(new DataView(data).getUint32(24, true)).toBe(22050)
+    expect(new Int16Array(data, 44).some((n) => n > 20000)).toBe(true)
+  }
+)
 
 it.each([0.75, 1])(
   'keeps the first attack and displayed bar across ten mixed-meter loops at %s',
@@ -153,3 +157,31 @@ it.each([0.75, 1])(
     expect(notes).toHaveBeenCalledTimes(20)
   }
 )
+
+it('keeps the vocal ensemble in tune and gives each section its own sound', () => {
+  const alto = score.parts[0]
+  for (const vowel of ['choir', 'ooh'] as const) {
+    const [left, right] = voices(alto, 69, vowel)
+    expect(left).not.toBe(right)
+    expect(voices({ ...alto, id: 'other' }, 69, vowel)[0][100]).not.toEqual(left[100])
+    let best = 0,
+      peak = 0
+    for (let hz = 410; hz <= 470; hz++) {
+      let x = 0,
+        y = 0
+      for (let i = 0; i < left.length; i++) {
+        const angle = (i * hz * 2 * Math.PI) / rate
+        x += left[i] * Math.cos(angle)
+        y += left[i] * Math.sin(angle)
+      }
+      const power = x * x + y * y
+      if (power > peak) {
+        peak = power
+        best = hz
+      }
+    }
+    expect(Math.abs(best - 440)).toBeLessThan(6)
+  }
+  expect(partSound('focus-piano', true)).toBe('piano')
+  expect(partSound('focus-piano', false)).toBe('choir')
+})

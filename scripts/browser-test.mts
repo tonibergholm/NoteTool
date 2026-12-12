@@ -58,6 +58,9 @@ try {
     .getByRole('button', { name: /Northern Sky/ })
     .click()
   await p.getByRole('heading', { name: 'Northern Sky' }).waitFor()
+  const sound = p.getByRole('combobox', {name:'Playback sound mode'}).first()
+  assert.equal(await sound.inputValue(),'choir')
+  await sound.selectOption('ooh')
   await button('View score').click()
   await button('Songs').click()
   await p
