@@ -1,3 +1,4 @@
+import { Singers } from './Singers'
 import { localFetch, appPath, hosted, base } from '../paths'
 import { useEffect, useState, useRef } from 'react'
 import {
@@ -272,22 +273,32 @@ export function Songs({
               <X size={21} />
             </button>
           </div>
-          <label className="flex items-center gap-2 bg-paper rounded-xl px-3 my-3">
-            <Search size={18} />
-            <input
-              type="search"
-              className="py-3 bg-transparent w-full"
-              aria-label="Find a song"
-              placeholder="Find a song…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
+          {tab !== 'Singers' && (
+            <label className="flex items-center gap-2 bg-paper rounded-xl px-3 my-3">
+              <Search size={18} />
+              <input
+                type="search"
+                className="py-3 bg-transparent w-full"
+                aria-label="Find a song"
+                placeholder="Find a song…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          )}
           {(!singer || copies.length > 0) && (
             <div className="flex gap-4 overflow-x-auto">
               {[
                 'Songs',
-                ...(singer ? [] : ['Drafts', 'This week', 'Archive', 'Reports']),
+                ...(singer
+                  ? []
+                  : [
+                      'Drafts',
+                      'This week',
+                      ...(hosted ? ['Singers'] : []),
+                      'Archive',
+                      'Reports'
+                    ]),
                 ...(copies.length ? ['Offline'] : [])
               ].map((t) => (
                 <button
@@ -496,6 +507,7 @@ export function Songs({
                 ))}
             </div>
           )}
+          {tab === 'Singers' && hosted && !singer && <Singers api={api} />}
           {tab === 'Reports' &&
             (!reports.length ? (
               <p className="py-5">No open reports.</p>
@@ -552,20 +564,24 @@ export function Songs({
                   </button>
                 </div>
               ))}
-          {current && !portable.length && window.isSecureContext && current.job.edition && (
-            <button
-              className="mt-4 text-sm text-brand-700 py-3"
-              onClick={() =>
-                void run(async () => {
-                  await downloadScore(current)
-                  setCopies(await downloads())
-                  setTab('Offline')
-                })
-              }
-            >
-              Save {songName(current.job)} for offline practice
-            </button>
-          )}
+          {tab !== 'Singers' &&
+            current &&
+            !portable.length &&
+            window.isSecureContext &&
+            current.job.edition && (
+              <button
+                className="mt-4 text-sm text-brand-700 py-3"
+                onClick={() =>
+                  void run(async () => {
+                    await downloadScore(current)
+                    setCopies(await downloads())
+                    setTab('Offline')
+                  })
+                }
+              >
+                Save {songName(current.job)} for offline practice
+              </button>
+            )}
         </fieldset>
       </div>
     </dialog>

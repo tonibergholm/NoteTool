@@ -23,6 +23,10 @@ For scans, start Docker and run `npm run omr:build`. The worker targets Linux am
 3. Compare the draft with the original. Check entrances, divisions, repeats, words and any bars flagged for review. Recognition can miss notes even when the measure adds up. Use the note editor for small fixes or export to a notation editor and reimport for structural changes.
 4. Save a rehearsal edition after review. Use the **…** menu in Songs to rename, archive, restore, export or plan a rehearsal. **This week** sets the order, date and director’s message. All active editions are visible to singers.
 
+## Invite singers on a hosted site
+
+Sign in with the director key. Open **Songs → Singers**, enter a short name and choose **Create key**. Copy the invitation while it is visible and share it privately. Use one key per person. If a key is lost, revoke it and create another. Revocation ends online access on all of that singer’s devices. Previously downloaded files and offline copies stay on those devices.
+
 ## Practice
 
 Open Songs, search by title and tap an edition. Select a part, try solo and then mute it. Tap a bar to start there, set a loop, adjust speed or follow lyrics. Notes and practice choices stay in that browser. Save an edition for offline practice on HTTPS or localhost and check it in airplane mode before leaving home. Downloaded copies can outlive an archived edition. Only share music you have permission to distribute.

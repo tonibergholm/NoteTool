@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { registerAccess } from './access.js'
 import fs from 'node:fs'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -49,7 +50,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<{
 
   // Only the preparation host may access drafts, uploads, reports and editing.
   if (process.env.CHOIR_KEYS)
-    registerAccess(app, process.env.CHOIR_KEYS, process.env.CHOIR_ORIGIN ?? '')
+    registerAccess(
+      app,
+      process.env.CHOIR_KEYS,
+      process.env.CHOIR_ORIGIN ?? '',
+      path.join(config.dataDir, 'singers.json')
+    )
   else
     app.addHook('onRequest', async (req, reply) => {
       if (!req.url.startsWith('/api/')) return

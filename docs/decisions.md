@@ -43,3 +43,5 @@ Export selected editions as a standalone HTML book using the production player's
 - A systemd socket runs the same scanner filesystem on hosts without Docker. The service has a private network and bounded memory and runtime.
 
 - An edition retains its draft ID and revision. An optional series ID groups explicitly linked reimports. Existing editions use their draft ID as the group. Loop transfer requires confirmation for each passage, including when a printed bar label matches.
+
+- Hosted directors can issue individual singer keys. The app writes a private roster of display names, creation dates, IDs and key digests, separate from the server-managed bootstrap keys and musical backups. Revoke removes a roster entry and its live sessions. The app never sends invitations automatically.
