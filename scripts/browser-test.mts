@@ -48,7 +48,7 @@ try {
   await button('Save rehearsal').click()
   await p.getByText('Please bring your folders.').waitFor()
   await p.goto(origin + '?songs=1')
-  await p.getByText('Please bring your folders.').waitFor()
+  await p.getByRole('dialog', { name: 'Songs' }).getByText('Please bring your folders.').waitFor()
   assert.equal(await button('Add song').count(), 0)
   await p.keyboard.press('Escape')
   await button('Songs').click()
