@@ -55,3 +55,9 @@ Use four synthesized voices per staff with section-specific vowel resonances and
 Classical is the new default for unsaved songs. Preserve earlier sound selections. Include the small, attributed [VocalSet instrument](../THIRD_PARTY.md) inside the player bundle so rehearsal books work without a sample server. Store attribution in sampled WAV files as RIFF metadata. Recorded voices sustain vowels, while local speech voices can read the words of a paused bar separately.
 
 The solo pitch check estimates the fundamental of a single held note and compares it to the selected entrance, including octave changes. A microphone session starts on request, stops on navigation or after 30 seconds, and keeps no recordings.
+
+## Sung rehearsal guide
+
+Use the scheduler's existing note IDs to match MusicXML syllables to pitches and durations, including ties. Render each guide note with local formant synthesis. Keep the attack and closing consonants inside the note duration and compress them at fast tempos. Carry vowels across contiguous notes of the same staff and voice. Use the selected verse where available and the first verse for parts without that verse.
+
+This opt-in mode shares its renderer between Web Audio and WAV export. It requires no speech service, microphone, remote model or recordings of choir members. Pronunciation uses approximate language rules and can be unreliable when syllables are missing or incorrectly split.

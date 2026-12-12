@@ -1,8 +1,15 @@
 import type { Room } from './room'
-import type { NormalizedScore } from '@notetool/shared'
+import type { LyricLanguage, NormalizedScore } from '@notetool/shared'
 
 export type SoundMode =
-  'classical' | 'pop' | 'focus-piano' | 'piano' | 'choir' | 'ooh' | 'pure'
+  | `sing-${LyricLanguage}`
+  | 'classical'
+  | 'pop'
+  | 'focus-piano'
+  | 'piano'
+  | 'choir'
+  | 'ooh'
+  | 'pure'
 
 export type PlaybackStatus = 'stopped' | 'playing' | 'paused'
 
@@ -20,6 +27,7 @@ export interface PlaybackConfig {
   loopEnabled: boolean
   metronomeEnabled: boolean
   countInEnabled: boolean
+  verse?: string
   room?: Room
   soundMode: SoundMode
   myPartId: string | null

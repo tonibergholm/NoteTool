@@ -1,3 +1,5 @@
+import { lyricLanguages } from '@notetool/shared'
+import { singingLanguage } from '../audio/syllables'
 import type { Room } from '../audio/room'
 import type { SoundMode } from '../audio/audio-provider'
 
@@ -16,14 +18,18 @@ export function SoundPicker({
   soundMode,
   onSoundModeChange
 }: SoundProps) {
+  const lang = singingLanguage(soundMode)
   return (
     <div className="flex flex-wrap gap-2">
       <select
         aria-label="Playback sound mode"
-        value={soundMode}
+        value={lang ? 'sing-eng' : soundMode}
         onChange={(e) => onSoundModeChange(e.target.value as SoundMode)}
         className="min-h-[44px] rounded-xl border border-border bg-paper px-3 text-sm font-semibold text-ink"
       >
+        <option value="sing-eng">
+          {finnish ? 'Lauletut sanat · beta' : 'Sing lyrics · beta'}
+        </option>
         <option value="classical">
           {finnish ? 'Kuoro · Klassinen' : 'Choir · Classical'}
         </option>
@@ -34,6 +40,20 @@ export function SoundPicker({
         <option value="piano">Piano</option>
         <option value="pure">{finnish ? 'Puhtaat sävelet' : 'Pure tones'}</option>
       </select>
+      {lang && (
+        <select
+          aria-label="Singing language"
+          value={lang}
+          onChange={(e) => onSoundModeChange(('sing-' + e.target.value) as SoundMode)}
+          className="min-h-[44px] rounded-xl border border-border bg-paper px-3 text-sm font-semibold text-ink"
+        >
+          {Object.entries(lyricLanguages).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      )}
       <select
         aria-label="Room acoustics"
         value={room}

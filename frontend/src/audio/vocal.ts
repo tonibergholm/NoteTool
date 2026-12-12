@@ -1,9 +1,12 @@
+import { isSinging } from './syllables'
 import { ensemble } from './ensemble'
 import type { SoundMode } from './audio-provider'
 
 export const rate = 22050
 export function partSound(mode: SoundMode, mine: boolean) {
-  return mode === 'focus-piano' ? (mine ? 'piano' : 'choir') : mode
+  if (mode === 'focus-piano') return mine ? 'piano' : 'choir'
+  // A single starting pitch has no syllable.
+  return isSinging(mode) ? 'choir' : mode
 }
 
 type Vowel = 'choir' | 'ooh'

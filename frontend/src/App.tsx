@@ -127,6 +127,7 @@ export default function App() {
   const [metronomeEnabled, setMetronomeEnabled] = useState(false)
   const [countInEnabled, setCountInEnabled] = useState(true)
   const [room, setRoom] = useState<Room>('dry')
+  const [verse, setVerse] = useState<string | undefined>()
   const [soundMode, setSoundMode] = useState<SoundMode>('classical')
   const [zoom, setZoom] = useState(0.9)
 
@@ -201,6 +202,7 @@ export default function App() {
       metronomeEnabled,
       tempoScale,
       room,
+      verse,
       soundMode,
       bar: snapshot.currentMeasure
     })
@@ -220,6 +222,7 @@ export default function App() {
     metronomeEnabled,
     tempoScale,
     room,
+    verse,
     soundMode,
     snapshot.currentMeasure
   ])
@@ -258,6 +261,7 @@ export default function App() {
         countInEnabled: saved?.countInEnabled ?? true,
         metronomeEnabled: saved?.metronomeEnabled ?? false,
         room: saved?.room ?? ('dry' as const),
+        verse: saved?.verse,
         soundMode: saved?.soundMode ?? ('classical' as const)
       }
       setMyPartId(myPartId)
@@ -269,6 +273,7 @@ export default function App() {
       setCountInEnabled(config.countInEnabled)
       setMetronomeEnabled(config.metronomeEnabled)
       setRoom(config.room)
+      setVerse(config.verse)
       setSoundMode(config.soundMode)
       setZoom(saved?.zoom ?? 0.9)
       setFocus(saved?.focus ?? Boolean(edition))
@@ -793,6 +798,7 @@ export default function App() {
                 loopEnabled: false,
                 myPartId,
                 room,
+                verse,
                 soundMode
               })
               const a = document.createElement('a')
@@ -1039,6 +1045,13 @@ export default function App() {
 
           {lyrics && payload && myPartObj ? (
             <Lyrics
+              selected={verse ?? ''}
+              onVerse={(id) => {
+                setVerse(id)
+                engine.updateConfig({ verse: id })
+              }}
+              soundMode={soundMode}
+              onSoundModeChange={changeSound}
               part={myPartObj}
               score={payload.score}
               engine={engine}

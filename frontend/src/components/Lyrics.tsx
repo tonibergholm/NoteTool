@@ -1,9 +1,15 @@
+import type { SoundMode } from '../audio/audio-provider'
+import { singingLanguage } from '../audio/syllables'
 import { Pronunciation } from './Pronunciation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { NormalizedPart, NormalizedScore } from '@notetool/shared'
 import type { AudioProvider, PlaybackSnapshot } from '../audio/audio-provider'
 
 export function Lyrics({
+  selected,
+  onVerse,
+  soundMode,
+  onSoundModeChange,
   part,
   score,
   engine,
@@ -12,6 +18,10 @@ export function Lyrics({
   end,
   onSeek
 }: {
+  selected: string
+  onVerse: (verse: string) => void
+  soundMode: SoundMode
+  onSoundModeChange: (sound: SoundMode) => void
   part: NormalizedPart
   score: NormalizedScore
   engine: AudioProvider
@@ -26,7 +36,7 @@ export function Lyrics({
     () => Array.from(new Set(part.notes.flatMap((n) => n.verses?.map((v) => v.number) ?? []))),
     [part]
   )
-  const [selected, setSelected] = useState('')
+  const lang = singingLanguage(soundMode)
   const verse = verses.includes(selected) ? selected : verses[0]
   const groups = useMemo(
     () =>
@@ -85,6 +95,8 @@ export function Lyrics({
     <div className="flex-1 overflow-y-auto bg-paper">
       <div className="sticky top-0 z-10">
         <Pronunciation
+          lang={lang}
+          onSoundModeChange={onSoundModeChange}
           text={words}
           bar={snapshot.currentMeasure}
           playing={snapshot.status === 'playing'}
@@ -92,11 +104,7 @@ export function Lyrics({
         {verses.length > 1 && (
           <label className="sticky top-0 block bg-white p-2 text-center">
             Verse{' '}
-            <select
-              className="p-2"
-              value={verse}
-              onChange={(e) => setSelected(e.target.value)}
-            >
+            <select className="p-2" value={verse} onChange={(e) => onVerse(e.target.value)}>
               {verses.map((v) => (
                 <option key={v}>{v}</option>
               ))}

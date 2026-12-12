@@ -1,3 +1,4 @@
+import { isSinging } from './audio/syllables'
 import type { NormalizedScore } from '@notetool/shared'
 import type { PlaybackConfig } from './audio/audio-provider'
 
@@ -57,9 +58,11 @@ export function readPractice(key: string, score: NormalizedScore): Practice | nu
         (v) => typeof v === 'boolean'
       ) ||
       (p.room !== undefined && !['dry', 'studio', 'church'].includes(p.room)) ||
-      !['classical', 'pop', 'focus-piano', 'piano', 'pure', 'choir', 'ooh'].includes(
-        p.soundMode
-      ) ||
+      (p.verse !== undefined && typeof p.verse !== 'string') ||
+      (!isSinging(p.soundMode) &&
+        !['classical', 'pop', 'focus-piano', 'piano', 'pure', 'choir', 'ooh'].includes(
+          p.soundMode
+        )) ||
       !score.parts.some((part) => part.id === p.myPartId)
     )
       return null

@@ -1,3 +1,5 @@
+import { singingLanguage, syllables } from './syllables'
+import { sing } from './singing'
 import { credit } from './credits'
 import { addRoom } from './room'
 import { voices, phrasing, rate, partSound } from './vocal'
@@ -33,11 +35,26 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
         gain * envelope * (Math.sin(step * i) + (pure ? 0 : 0.2 * Math.sin(2 * step * i)))
     }
   }
+  const lang = singingLanguage(config.soundMode)
+  const words = lang ? syllables(score, lang, config.verse) : undefined
   const solo = Object.values(config.partMix).some((v) => v.solo)
   for (const event of timeline.events) {
     const mix = config.partMix[event.partId]
     if (!mix || mix.muted || (solo && !mix.solo) || !mix.gain) continue
     const midi = Math.max(24, Math.min(108, event.soundingMidi + 12 * mix.octaveShift))
+    if (words) {
+      const offset = Math.round(event.startSec * rate)
+      const part = score.parts.find((p) => p.id === event.partId)
+      const pcm = sing(
+        words.get(event.noteId) ?? 'A',
+        midi,
+        event.durationSec,
+        (part?.name ?? '') + event.partId
+      )
+      for (let i = 0; i < pcm.length && i + offset < samples.length; i++)
+        samples[offset + i] += pcm[i] * mix.gain
+      continue
+    }
     const style = partSound(config.soundMode, config.myPartId === event.partId)
     if (style !== 'piano' && style !== 'pure') {
       const [left, right] = voices(

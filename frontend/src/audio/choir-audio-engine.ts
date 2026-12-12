@@ -1,5 +1,7 @@
+import { singingLanguage, syllables } from './syllables'
+import { sing } from './singing'
 import { connectRoom } from './room'
-import { voices, phrasing, vocalBuffer, partSound } from './vocal'
+import { rate, voices, phrasing, vocalBuffer, partSound } from './vocal'
 import {
   buildPlaybackTimeline,
   type NormalizedScore,
@@ -32,6 +34,7 @@ function getAudioContextCtor(): typeof AudioContext | null {
 }
 
 export class ChoirAudioEngine implements AudioProvider {
+  private words?: Map<string, string>
   private ctx: AudioContext | null = null
   private clearRoom?: () => void
   private masterGain: GainNode | null = null
@@ -203,6 +206,7 @@ export class ChoirAudioEngine implements AudioProvider {
 
   updateConfig(partial: Partial<PlaybackConfig>): void {
     const prevTempo = this.config.tempoScale
+    const prevVerse = this.config.verse
     const prevSound = this.config.soundMode
     const prevStart = this.config.startMeasure
     const prevEnd = this.config.endMeasure
@@ -221,6 +225,7 @@ export class ChoirAudioEngine implements AudioProvider {
 
     if (prevSound !== this.config.soundMode) this.ensurePiano()
     const timingChanged =
+      prevVerse !== this.config.verse ||
       prevSound !== this.config.soundMode ||
       prevTempo !== this.config.tempoScale ||
       prevStart !== this.config.startMeasure ||
@@ -421,6 +426,8 @@ export class ChoirAudioEngine implements AudioProvider {
 
   private rebuildTimeline(): void {
     if (!this.score) return
+    const lang = singingLanguage(this.config.soundMode)
+    this.words = lang ? syllables(this.score, lang, this.config.verse) : undefined
     this.timeline = buildPlaybackTimeline(this.score, {
       tempoScale: this.config.tempoScale,
       startMeasure: this.config.startMeasure,
@@ -456,7 +463,9 @@ export class ChoirAudioEngine implements AudioProvider {
           event.partId,
           event.soundingMidi,
           this.anchorAudioTime + timelineSec,
-          remaining
+          remaining,
+          event.noteId,
+          true
         )
       }
       this.nextNoteIdx += 1
@@ -702,7 +711,8 @@ export class ChoirAudioEngine implements AudioProvider {
           ev.partId,
           ev.soundingMidi,
           Math.max(now, audioStart),
-          ev.durationSec
+          ev.durationSec,
+          ev.noteId
         )
       }
       this.nextNoteIdx += 1
@@ -713,7 +723,9 @@ export class ChoirAudioEngine implements AudioProvider {
     partId: string,
     baseMidi: number,
     when: number,
-    durationSec: number
+    durationSec: number,
+    noteId: string,
+    resume = false
   ): void {
     if (!this.ctx) return
     const mix = this.config.partMix[partId]
@@ -745,6 +757,24 @@ export class ChoirAudioEngine implements AudioProvider {
     const partGain = this.getOrCreatePartGain(partId)
     if (!partGain) return
 
+    if (this.words) {
+      const part = this.score?.parts.find((p) => p.id === partId)
+      const text = this.words.get(noteId) ?? 'A'
+      const pcm = sing(
+        resume ? text.replace(/^[^AaEeIiOoUuV@RFY]+/, '') : text,
+        midi,
+        durationSec,
+        (part?.name ?? '') + partId
+      )
+      const buffer = this.ctx.createBuffer(1, pcm.length, rate)
+      buffer.getChannelData(0).set(pcm)
+      const src = this.ctx.createBufferSource()
+      src.buffer = buffer
+      src.connect(partGain)
+      src.start(when)
+      this.trackVoice(src)
+      return
+    }
     this.triggerWebAudioNote(
       partGain,
       midi,

@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import { parseMusicXml, lyricLanguages, type LyricLanguage } from '@notetool/shared'
+import { phones, syllables, singingLanguage } from '../src/audio/syllables'
+import { sing } from '../src/audio/singing'
+import { estimateMidi } from '../src/audio/intonation'
+import { rate } from '../src/audio/vocal'
+import { practiceMix } from '../src/audio/practice-mix'
+
+const { score } = parseMusicXml(`<score-partwise>
+<part-list><score-part id="P"><part-name>Alto</part-name></score-part></part-list>
+<part id="P"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+<note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration><lyric number="1"><text>Sing</text></lyric><lyric number="2"><text>Ring</text></lyric></note>
+<note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration></note>
+<note><rest/><duration>1</duration></note>
+<note><pitch><step>A</step><octave>4</octave></pitch><duration>1</duration></note>
+</measure></part></score-partwise>`)
+
+describe('Sung guide', () => {
+  it('moves closing sounds to the last pitch and clears the vowel after a rest', () => {
+    expect([...syllables(score, 'eng').values()]).toEqual(['sI', 'IN', 'A'])
+    expect([...syllables(score, 'eng', '2').values()]).toEqual(['rI', 'IN', 'A'])
+    expect([...syllables(score, 'eng', '99').values()]).toEqual(['sI', 'IN', 'A'])
+  })
+  it('uses a held vowel on a tied continuation without doubling the attack', () => {
+    const tied = structuredClone(score)
+    const [first, second] = tied.parts[0].notes
+    first.tieStart = true
+    second.tieStop = true
+    second.soundingMidi = first.soundingMidi
+    const words = syllables(tied, 'eng')
+    expect(words.get(first.id)).toBe('sIN')
+    expect(words.get(second.id)).toBe('IN')
+  })
+  it('keeps consonants inside the note and tunes the vowel', () => {
+    for (const pitch of [43, 55, 64, 69, 76]) {
+      const pcm = sing('sIN', pitch, 0.8, 'Alto 2')
+      expect(pcm.length).toBe(Math.round(0.8 * rate))
+      expect(pcm[0] === 0 && pcm[pcm.length - 1] === 0).toBe(true)
+      expect(estimateMidi(pcm.slice(4200, 8296), rate)).toBeCloseTo(pitch, 0)
+    }
+    expect(sing('strENgTs', 60, 0.02, 'Bass').every(Number.isFinite)).toBe(true)
+  })
+  it('makes language-specific sounds for all supported languages', () => {
+    const examples = {
+      eng: 'shine',
+      fin: 'yö',
+      swe: 'sjö',
+      deu: 'schön',
+      fra: 'jour',
+      ita: 'ciao',
+      spa: 'niño'
+    }
+    const result = []
+    for (const lang of Object.keys(lyricLanguages) as LyricLanguage[]) {
+      expect(singingLanguage(`sing-${lang}`)).toBe(lang)
+      const sounds = phones(examples[lang], lang)
+      result.push(sounds)
+      const pcm = sing(sounds, 60, 0.2, 'Tenor')
+      expect(pcm.every(Number.isFinite) && pcm.some((v) => Math.abs(v) > 0.04)).toBe(true)
+    }
+    expect(new Set(result).size).toBe(7)
+  })
+  it('exports selected words at the same tempo with different verses', async () => {
+    const render = (verse: string) =>
+      practiceMix(score, {
+        startMeasure: 1,
+        endMeasure: 1,
+        tempoScale: 0.8,
+        partMix: { P: { gain: 1, muted: false, solo: false, octaveShift: 0 } },
+        loopEnabled: false,
+        countInEnabled: false,
+        metronomeEnabled: false,
+        myPartId: 'P',
+        soundMode: 'sing-eng',
+        verse
+      }).arrayBuffer()
+    const [a, b] = await Promise.all([render('1'), render('2')])
+    expect(a.byteLength).toBe(b.byteLength)
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false)
+  })
+})

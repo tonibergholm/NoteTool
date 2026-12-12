@@ -1,3 +1,4 @@
+import { isSinging } from '../audio/syllables'
 import { Tuning } from './Tuning'
 import { credit } from '../audio/credits'
 import { SoundPicker, type SoundProps } from './SoundPicker'
@@ -531,6 +532,17 @@ export function Rehearsal(p: RehearsalProps) {
             </button>
           )}
         </div>
+        {isSinging(p.soundMode) && (
+          <p className="text-sm text-muted mb-4" role="status">
+            {score.parts.find((part) => part.id === p.partId)?.notes.some((n) => n.lyric)
+              ? fi
+                ? 'Sanat lauletaan synteettisesti. Harjoittele ensin hitaasti valinnalla Vain minä.'
+                : 'Synthetic singing. Try Only me at a slower tempo to hear the syllables.'
+              : fi
+                ? 'Tälle äänelle ei ole sanoja. Kuulet a-vokaalin.'
+                : 'No lyrics on this staff. You’ll hear Ah.'}
+          </p>
+        )}
         {p.target !== undefined && <Tuning key={p.partId} target={p.target} fi={fi} />}
         {ed.passages.length > 0 && (
           <section>
