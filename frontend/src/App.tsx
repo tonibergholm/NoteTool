@@ -1,3 +1,5 @@
+import { barLabel, sections } from './bar-labels'
+import type { PreviousLoops } from './components/LoopReview'
 import { localFetch, appPath, hosted, base } from './paths'
 import { practiceMix } from './audio/practice-mix'
 import { Songs, api, singer, type SongList } from './components/Songs'
@@ -172,6 +174,7 @@ export default function App() {
     engine.onFasterLoop = ramp ? setTempoScale : undefined
   }, [engine, ramp])
   const [notes, setNotes] = useState<Record<string, string>>({})
+  const [previousLoops, setPreviousLoops] = useState<PreviousLoops | null>(null)
   const [passages, setPassages] = useState<Passage[]>([])
   const [storageFailed, setStorageFailed] = useState(false)
   const pieceKey = activeSampleId ? 'sample:' + activeSampleId : payload?.job.jobId
@@ -220,6 +223,7 @@ export default function App() {
   const applyNewScorePayload = useCallback(
     (nextPayload: ScoreResultPayload, sampleId?: string, readOnly = false) => {
       const edition = nextPayload.job.edition
+      setPreviousLoops(null)
       setHome(!!edition)
       setLyrics(false)
       setPreparing(false)
@@ -492,6 +496,41 @@ export default function App() {
     if (singer && !portable.length)
       history.replaceState(null, '', appPath('/?edition=') + encodeURIComponent(jobId))
     applyNewScorePayload(res)
+    const previous = payload?.job.edition
+    const next = res.job.edition
+    const series = previous?.seriesId ?? previous?.sourceId
+    if (
+      payload &&
+      previous &&
+      next &&
+      series &&
+      series === (next.seriesId ?? next.sourceId) &&
+      res.job.createdAt > payload.job.createdAt
+    ) {
+      const loops = passages.filter(
+        (item) =>
+          !previous.passages.some(
+            (other) =>
+              other.name === item.name &&
+              other.start === item.start &&
+              other.end === item.end &&
+              other.speed === item.speed
+          )
+      )
+      if (
+        loopEnabled &&
+        !passages.some((item) => item.start === startMeasure && item.end === endMeasure)
+      ) {
+        loops.unshift({
+          name: 'Last loop',
+          start: startMeasure,
+          end: endMeasure,
+          speed: tempoScale
+        })
+      }
+      if (loops.length)
+        setPreviousLoops({ title: previous.title, measures: payload.score.measures, loops })
+    }
   }
 
   const handlePlayPause = () => {
@@ -770,16 +809,8 @@ export default function App() {
                   }
                 : undefined
             }
-            labels={payload.score.measures.map((m) =>
-              [
-                m.rehearsal,
-                m.printed && m.printed !== String(m.measureNumber)
-                  ? m.printed + ' (' + m.measureNumber + ')'
-                  : m.measureNumber
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            )}
+            labels={payload.score.measures.map(barLabel)}
+            sections={sections(payload.score.measures)}
             meter={measure ? `${measure.beats}/${measure.beatType}` : ''}
             speed={tempoScale}
             loop={loopEnabled}
@@ -1049,6 +1080,10 @@ export default function App() {
             bar={snapshot.currentMeasure}
             offline={offline}
             editions={savedJobs.filter((j) => j.edition && !j.archived)}
+            previousLoops={previousLoops}
+            passages={passages}
+            copyLoop={(loop) => setPassages((items) => [loop, ...items])}
+            finishReview={() => setPreviousLoops(null)}
             confirmSection={confirmSection}
             onPart={handleSelectMyPart}
             onChoose={handleOpenSavedJob}
@@ -1090,6 +1125,7 @@ export default function App() {
       </div>
       {preparing && payload && myPartId && (
         <Prepare
+          editions={savedJobs.filter((j) => j.edition)}
           source={payload}
           partId={myPartId}
           passages={passages}

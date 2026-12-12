@@ -41,3 +41,5 @@ Export selected editions as a standalone HTML book using the production player's
 - pdf-lib assembles browser-normalized JPEG pages without sending camera metadata to the worker. Audiveris receives one selected lyric language per job.
 - Hosted deployments use random choir keys, SHA-256 digests and transient role sessions. Only directors can import or manage drafts. The server checks authorization independently of the visible controls.
 - A systemd socket runs the same scanner filesystem on hosts without Docker. The service has a private network and bounded memory and runtime.
+
+- An edition retains its draft ID and revision. An optional series ID groups explicitly linked reimports. Existing editions use their draft ID as the group. Loop transfer requires confirmation for each passage, including when a printed bar label matches.

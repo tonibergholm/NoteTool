@@ -9,7 +9,7 @@
 | More than one verse | Lyrics offers a verse selector when verses are present. | Scans may omit syllables or mix verses. The selector changes displayed words and does not create repeat passes. |
 | Scans with highlights | Warm highlighter removal is optional. Rotate photos and select the language before scanning. | Check noteheads, accidentals and ties. Upload or select the original again for comparison. Slurs, dynamics and page layout can differ. |
 
-For a structural change, download MusicXML from the song menu, repair the score in a notation editor, then compare and import the revision as a draft. Publish only after listening. A new edition from the same draft displays an update notice. A separate import creates a different piece. Keep the prior edition available until singers have switched. Archiving hides it from online lists. Restore it from Archive to roll back.
+For a structural change, download MusicXML from the song menu, repair the score in a notation editor, then compare and import the revision as a draft. Publish only after listening. A new edition from the same draft displays an update notice. For an imported replacement, select the earlier edition in **Update an existing song** when preparing the new draft. By default, separate imports stay separate even if their titles match. Open the new edition from the old one to review personal loops. The app suggests unique rehearsal marks and printed bar numbers. Repeated or missing numbers need manual selection. Confirm each range to copy it. Notes remain with their original edition. Keep the prior edition available until singers have switched. Archiving hides it from online lists. Restore it from Archive to roll back.
 
 ## Local score check
 

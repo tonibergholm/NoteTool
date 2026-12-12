@@ -344,88 +344,112 @@ export async function registerScoreRoutes(
     })
   )
 
-  app.post<{ Params: { id: string }; Body: Edition & { reviewed?: boolean } }>(
-    '/api/jobs/:id/edition',
-    async (request, reply) =>
-      serialize(async () => {
-        const current = await buildJobResultPayload(store, request.params.id)
-        if (!current || current.job.edition)
-          return reply.code(409).send({ error: 'Open an editable draft.' })
-        const data = request.body
-        if (!data || request.headers['if-match'] !== current.revision) {
-          return reply
-            .code(409)
-            .send({ error: 'The score changed. Reopen it before preparing an edition.' })
-        }
-        const { title, instruction, partId, passages } = data
-        if (
-          data.reviewed !== true ||
-          typeof title !== 'string' ||
-          !title.trim() ||
-          title.length > 100 ||
-          typeof instruction !== 'string' ||
-          instruction.length > 600 ||
-          !current.score.parts.some((p) => p.id === partId) ||
-          !Array.isArray(passages) ||
-          passages.length > 50 ||
-          passages.some(
-            (item) =>
-              !item ||
-              typeof item.name !== 'string' ||
-              !item.name.trim() ||
-              item.name.length > 60 ||
-              !Number.isInteger(item.start) ||
-              !Number.isInteger(item.end) ||
-              item.start < 1 ||
-              item.end < item.start ||
-              item.end > current.score.measures.length ||
-              !Number.isFinite(item.speed) ||
-              item.speed < 0.5 ||
-              item.speed > 2
-          )
-        ) {
-          return reply.code(400).send({
-            error: 'Check the title, review confirmation, voice and practice ranges.'
-          })
-        }
-        const now = new Date().toISOString()
-        const job: ScoreJobRecord = {
-          jobId: generateId('edition'),
-          status: 'done',
-          sourceType: 'musicxml',
-          createdAt: now,
-          updatedAt: now,
-          progress: 100,
-          patchCount: 0,
-          stageLabel: 'Read-only rehearsal edition',
-          fileName: title.trim() + '.musicxml',
-          edition: {
-            title: title.trim(),
-            instruction: instruction.trim(),
-            partId,
-            passages: passages.map(({ name, start, end, speed }) => ({
-              name,
-              start,
-              end,
-              speed
-            })),
-            sourceId: current.job.jobId,
-            revision: current.revision!
-          },
-          diagnostics: {
-            language: current.job.diagnostics.language,
-            engine: 'rehearsal-edition',
-            preprocessed: false,
-            removeHighlighter: false,
-            warnings: current.job.diagnostics.warnings,
-            logs: []
-          }
-        }
-        await store.createJob(job, current.musicXml)
+  app.post<{
+    Params: { id: string }
+    Body: Edition & { reviewed?: boolean; previousId?: string }
+  }>('/api/jobs/:id/edition', async (request, reply) =>
+    serialize(async () => {
+      const current = await buildJobResultPayload(store, request.params.id)
+      if (!current || current.job.edition)
+        return reply.code(409).send({ error: 'Open an editable draft.' })
+      const data = request.body
+      if (!data || request.headers['if-match'] !== current.revision) {
         return reply
-          .code(201)
-          .send({ job, score: current.score, musicXml: current.musicXml, patches: [] })
-      })
+          .code(409)
+          .send({ error: 'The score changed. Reopen it before preparing an edition.' })
+      }
+      // A reimport can continue an existing song without losing its actual draft ID.
+      const editions = (await store.listJobs()).filter((j) => j.edition)
+      const sibling = editions.find((j) => j.edition?.sourceId === current.job.jobId)?.edition
+      const previous = data.previousId
+        ? editions.find((j) => !j.archived && j.jobId === data.previousId)?.edition
+        : undefined
+      const seriesId =
+        sibling?.seriesId ?? previous?.seriesId ?? previous?.sourceId ?? current.job.jobId
+      if (
+        data.previousId &&
+        (!previous ||
+          (sibling &&
+            (sibling.seriesId ?? sibling.sourceId) !==
+              (previous.seriesId ?? previous.sourceId)))
+      ) {
+        return reply
+          .code(409)
+          .send({
+            error:
+              'That edition is unavailable or belongs to a different song. Reopen Songs and check your selection.'
+          })
+      }
+      const { title, instruction, partId, passages } = data
+      if (
+        data.reviewed !== true ||
+        typeof title !== 'string' ||
+        !title.trim() ||
+        title.length > 100 ||
+        typeof instruction !== 'string' ||
+        instruction.length > 600 ||
+        !current.score.parts.some((p) => p.id === partId) ||
+        !Array.isArray(passages) ||
+        passages.length > 50 ||
+        passages.some(
+          (item) =>
+            !item ||
+            typeof item.name !== 'string' ||
+            !item.name.trim() ||
+            item.name.length > 60 ||
+            !Number.isInteger(item.start) ||
+            !Number.isInteger(item.end) ||
+            item.start < 1 ||
+            item.end < item.start ||
+            item.end > current.score.measures.length ||
+            !Number.isFinite(item.speed) ||
+            item.speed < 0.5 ||
+            item.speed > 2
+        )
+      ) {
+        return reply.code(400).send({
+          error: 'Check the title, review confirmation, voice and practice ranges.'
+        })
+      }
+      const now = new Date().toISOString()
+      const job: ScoreJobRecord = {
+        jobId: generateId('edition'),
+        status: 'done',
+        sourceType: 'musicxml',
+        createdAt: now,
+        updatedAt: now,
+        progress: 100,
+        patchCount: 0,
+        stageLabel: 'Read-only rehearsal edition',
+        fileName: title.trim() + '.musicxml',
+        edition: {
+          seriesId,
+          title: title.trim(),
+          instruction: instruction.trim(),
+          partId,
+          passages: passages.map(({ name, start, end, speed }) => ({
+            name,
+            start,
+            end,
+            speed
+          })),
+          sourceId: current.job.jobId,
+          revision: current.revision!
+        },
+        diagnostics: {
+          language: current.job.diagnostics.language,
+          engine: 'rehearsal-edition',
+          preprocessed: false,
+          removeHighlighter: false,
+          warnings: current.job.diagnostics.warnings,
+          logs: []
+        }
+      }
+      await store.createJob(job, current.musicXml)
+      return reply
+        .code(201)
+        .send({ job, score: current.score, musicXml: current.musicXml, patches: [] })
+    })
   )
 
   app.route<{ Params: { id: string }; Body: NewEditPatch }>({

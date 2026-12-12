@@ -1,3 +1,5 @@
+import { LoopReview, type PreviousLoops } from './LoopReview'
+import { barLabel } from '../bar-labels'
 import { expandRepeats, splitStaff } from '@notetool/shared'
 import { importMusicXmlFile } from '../api/client'
 import { singer, songName } from './Songs'
@@ -20,12 +22,14 @@ import { fetchJobResult } from '../api/client'
 
 export function Prepare({
   source,
+  editions,
   partId,
   passages,
   warnings,
   onReady,
   close
 }: {
+  editions: ScoreJobRecord[]
   source: ScoreResultPayload
   partId: string
   passages: Passage[]
@@ -35,6 +39,8 @@ export function Prepare({
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [previousId, setPreviousId] = useState('')
+  const existing = editions.find((j) => j.edition?.sourceId === source.job.jobId)
   const [permission, setPermission] = useState(false)
   const [checked, setChecked] = useState(false)
   const [title, setTitle] = useState(source.score.title)
@@ -53,7 +59,16 @@ export function Prepare({
           e.preventDefault()
           setBusy(true)
           try {
-            onReady(await makeEdition(source, title, message, voice, selected))
+            onReady(
+              await makeEdition(
+                source,
+                title,
+                message,
+                voice,
+                selected,
+                previousId || undefined
+              )
+            )
           } catch (err) {
             setError((err as Error).message)
           } finally {
@@ -81,6 +96,38 @@ export function Prepare({
             onChange={(e) => setTitle(e.target.value)}
           />
         </label>
+        {existing ? (
+          <p>
+            New edition of <strong>{songName(existing)}</strong>. Singers can keep the earlier
+            edition.
+          </p>
+        ) : (
+          editions.some((j) => !j.archived) && (
+            <label className="block font-semibold">
+              Update an existing song
+              <select
+                className="field"
+                value={previousId}
+                onChange={(e) => setPreviousId(e.target.value)}
+              >
+                <option value="">Keep as a separate song</option>
+                {editions
+                  .filter((j) => !j.archived)
+                  .map((j) => (
+                    <option key={j.jobId} value={j.jobId}>
+                      {songName(j)} · {new Date(j.createdAt).toLocaleString()}
+                    </option>
+                  ))}
+              </select>
+              {previousId && (
+                <span className="text-sm font-normal">
+                  Singers will see the update on the earlier edition. The rehearsal order stays
+                  the same until you change it in This week.
+                </span>
+              )}
+            </label>
+          )
+        )}
         <label className="block font-semibold">
           Suggested part
           <select className="field" value={voice} onChange={(e) => setVoice(e.target.value)}>
@@ -231,6 +278,10 @@ function scoreHasVoices(piece: ScoreResultPayload, partId: string) {
   )
 }
 interface RehearsalProps {
+  previousLoops: PreviousLoops | null
+  passages: Passage[]
+  copyLoop: (loop: Passage) => void
+  finishReview: () => void
   confirmSection: string
   plan: import('@notetool/shared').ChoirPlan
   piece: ScoreResultPayload
@@ -258,7 +309,9 @@ export function Rehearsal(p: RehearsalProps) {
     ed.sourceId &&
     p.editions
       .filter(
-        (j) => j.edition?.sourceId === ed.sourceId && j.createdAt > p.piece.job.createdAt
+        (j) =>
+          (j.edition?.seriesId ?? j.edition?.sourceId) === (ed.seriesId ?? ed.sourceId) &&
+          j.createdAt > p.piece.job.createdAt
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
   const shared = scoreHasVoices(p.piece, p.partId)
@@ -292,13 +345,22 @@ export function Rehearsal(p: RehearsalProps) {
             </button>
           }
         </nav>
+        {p.previousLoops && (
+          <LoopReview
+            previous={p.previousLoops}
+            measures={score.measures}
+            current={p.passages}
+            save={p.copyLoop}
+            close={p.finishReview}
+          />
+        )}
         {updated && (
           <section className="bg-brand-50 rounded-xl p-3 mt-4 text-sm">
             <strong>New edition available · {songName(updated)}</strong>
             <p>{updated.edition?.instruction}</p>
             <p>
-              Your loops and notes stay with this version. Check bar numbers before recreating
-              them.
+              Open the new edition to review your loops. Your original loops and notes stay
+              here.
             </p>
             <button
               className="text-brand-700 font-semibold"
@@ -430,7 +492,8 @@ export function Rehearsal(p: RehearsalProps) {
                 <strong className="flex-1">
                   {s.name}
                   <small className="block text-muted font-normal">
-                    Bars {s.start}–{s.end}
+                    Bars {barLabel(score.measures[s.start - 1])}–
+                    {barLabel(score.measures[s.end - 1])}
                   </small>
                 </strong>
                 <span>{Math.round(s.speed * 100)}%</span>

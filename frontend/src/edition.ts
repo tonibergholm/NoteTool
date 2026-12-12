@@ -12,14 +12,22 @@ export async function makeEdition(
   title: string,
   instruction: string,
   partId: string,
-  passages: Passage[]
+  passages: Passage[],
+  previousId?: string
 ) {
   const res = await localFetch(
     '/api/jobs/' + encodeURIComponent(source.job.jobId) + '/edition',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'If-Match': source.revision ?? '' },
-      body: JSON.stringify({ title, instruction, partId, passages, reviewed: true })
+      body: JSON.stringify({
+        title,
+        instruction,
+        partId,
+        passages,
+        previousId,
+        reviewed: true
+      })
     }
   )
   const data = await res.json()
@@ -52,7 +60,7 @@ export async function exportBook(pieces: ScoreResultPayload[]) {
       patches: [],
       job: {
         ...p.job,
-        edition: { ...p.job.edition, sourceId: '' },
+        edition: { ...p.job.edition, sourceId: '', seriesId: undefined },
         diagnostics: { ...p.job.diagnostics, logs: [] }
       }
     }))

@@ -200,6 +200,48 @@ describe('Choir Noter Backend API', () => {
     await restarted.app.close()
   })
 
+  it('links structural revisions by explicit selection and rejects conflicting or missing links', async () => {
+    const { app } = await buildApp({ config: { dataDir: tmpDataDir } })
+    try {
+      const draft = async () =>
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/api/import',
+            payload: { musicXml: sampleJingleXml }
+          })
+        ).json()
+      const a = await draft(),
+        b = await draft(),
+        other = await draft()
+      const publish = (source: typeof a, previousId?: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/jobs/' + source.job.jobId + '/edition',
+          headers: { 'if-match': source.revision },
+          payload: {
+            previousId,
+            title: 'Shared title',
+            partId: 'P4',
+            reviewed: true,
+            instruction: '',
+            passages: []
+          }
+        })
+      const first = (await publish(a)).json().job
+      const unrelated = (await publish(other)).json().job
+      expect(unrelated.edition.seriesId).not.toBe(first.edition.seriesId)
+      expect((await publish(b, a.job.jobId)).statusCode).toBe(409)
+      const next = (await publish(b, first.jobId)).json().job
+      expect(next.edition.sourceId).toBe(b.job.jobId)
+      expect(next.edition.seriesId).toBe(first.edition.seriesId)
+      expect((await publish(b)).json().job.edition.seriesId).toBe(first.edition.seriesId)
+      expect((await publish(b, unrelated.jobId)).statusCode).toBe(409)
+    } finally {
+      await app.close()
+    }
+  })
+
   it('limits tablets to active editions and keeps archive and setlist changes across restart', async () => {
     const config = { dataDir: tmpDataDir }
     const { app } = await buildApp({ config })

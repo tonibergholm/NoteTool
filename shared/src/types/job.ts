@@ -60,6 +60,7 @@ export interface SampleSummary {
 }
 
 export interface Edition {
+  seriesId?: string
   title: string
   instruction: string
   partId: string

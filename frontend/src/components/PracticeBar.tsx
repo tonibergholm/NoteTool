@@ -35,6 +35,7 @@ interface Props {
   mix: () => void
   share?: (start: number, end: number) => string
   labels: string[]
+  sections: { name: string; start: number; end: number }[]
   report?: (text: string) => Promise<void>
   zoom: number
   setZoom: (v: number) => void
@@ -255,6 +256,26 @@ function Passages(p: Props & { close: () => void }) {
         >
           Select first and last bars on the score
         </button>
+        {p.sections.length > 0 && (
+          <div>
+            <p className="text-sm font-semibold">Choose a rehearsal section</p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {p.sections.map((section) => (
+                <button
+                  key={section.start}
+                  className="min-w-[44px] min-h-[44px] rounded-xl px-3 bg-brand-50 text-brand-700 font-semibold"
+                  aria-pressed={start === section.start && end === section.end}
+                  onClick={() => {
+                    setStart(section.start)
+                    setEnd(section.end)
+                  }}
+                >
+                  {section.name} · {section.start}–{section.end}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3 text-sm font-semibold">
           <label>
             From bar
@@ -302,7 +323,7 @@ function Passages(p: Props & { close: () => void }) {
               p.close()
             }}
           >
-            Go to bar {start}
+            Go to bar {p.labels[start - 1]}
           </button>
           <button
             className="flex-1 rounded-xl bg-brand-600 text-white"
@@ -316,7 +337,7 @@ function Passages(p: Props & { close: () => void }) {
               apply(start, end, p.speed)
             }}
           >
-            {name.trim() ? 'Save & loop' : 'Loop'} {start}–{end}
+            {name.trim() ? 'Save & loop' : 'Loop'} {p.labels[start - 1]}–{p.labels[end - 1]}
           </button>
         </div>
         {(p.loop || p.start !== 1 || p.end !== p.total) && (
@@ -331,7 +352,7 @@ function Passages(p: Props & { close: () => void }) {
           </button>
         )}
         <label className="block text-sm font-semibold">
-          My note · {p.part} · bar {p.snapshot.currentMeasure}
+          My note · {p.part} · bar {p.labels[p.snapshot.currentMeasure - 1]}
           <input
             className="field"
             placeholder="Breathe before the entrance…"
@@ -468,7 +489,8 @@ function Passages(p: Props & { close: () => void }) {
             >
               {item.name}
               <span className="block text-xs text-muted">
-                Bars {item.start}–{item.end} · {Math.round(item.speed * 100)}%
+                Bars {p.labels[item.start - 1]}–{p.labels[item.end - 1]} ·{' '}
+                {Math.round(item.speed * 100)}%
               </span>
             </button>
             <button

@@ -96,7 +96,9 @@ try {
   await p.getByText('Report saved for the director.').waitFor()
   const reports = await (await fetch(origin + 'api/reports')).json()
   assert.equal(reports[0].bar, 1)
-  await button('Close passage').click()
+  await p.getByLabel('Loop name').fill('My entrance')
+  await p.getByLabel('Through bar').selectOption('2')
+  await button(/Save & loop/).click()
   await button('Songs').click()
   await button(/Save Morning Song for offline/).click()
   await button('Offline').waitFor()
@@ -115,10 +117,25 @@ try {
   const original = await (await fetch(origin + 'api/rehearsal/' + reports[0].jobId)).json()
   const source = original.job.edition.sourceId
   const draft = await (await fetch(origin + 'api/jobs/' + source + '/result')).json()
-  const updated = await fetch(origin + 'api/jobs/' + source + '/edition', {
+  // The director imports a revised file with a new rehearsal mark and new draft ID.
+  const revised = await (
+    await fetch(origin + 'api/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileName: 'revision.musicxml',
+        musicXml: draft.musicXml.replace(
+          '</attributes>',
+          '</attributes><direction><direction-type><rehearsal>Intro</rehearsal></direction-type></direction>'
+        )
+      })
+    })
+  ).json()
+  const updated = await fetch(origin + 'api/jobs/' + revised.job.jobId + '/edition', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'If-Match': draft.revision },
+    headers: { 'Content-Type': 'application/json', 'If-Match': revised.revision },
     body: JSON.stringify({
+      previousId: original.job.jobId,
       title: 'Morning Song revision',
       instruction: 'Check the entrance',
       partId: 'P4',
@@ -131,8 +148,23 @@ try {
   await p.getByText('Check the entrance').waitFor()
   await button('Open new edition').click()
   await p.getByRole('heading', { name: 'Morning Song revision' }).waitFor()
+  await p.getByText('Review your loops from Morning Song').waitFor()
+  assert.equal(await p.getByLabel('New last bar').inputValue(), '2')
+  await p.getByLabel('New last bar').selectOption('3')
+  await button('Confirm and copy loop').click()
+  await button('Finish review').click()
   await button('View score').click()
   assert.equal(await button(/Bright vowels/).count(), 0)
+  await button(/Choose bar or loop/).click()
+  await button(/My entrance.*3/).waitFor()
+  await p.getByLabel('Through bar').selectOption('2')
+  await button('Intro · 1–4').click()
+  assert.equal(await p.getByLabel('Through bar').inputValue(), '4')
+  await p.goto(origin + '?edition=' + reports[0].jobId)
+  await button('View score').click()
+  await button(/Bright vowels/).waitFor()
+  await button(/Choose bar or loop/).click()
+  await button(/My entrance.*2/).waitFor()
 
   await p.goto(origin + '?library=1')
   await button('Add song').click()
