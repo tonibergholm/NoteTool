@@ -1,0 +1,20 @@
+[Service]
+User=notetool
+RootDirectory=/opt/notetool-omr
+MountAPIVFS=yes
+ProtectSystem=strict
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+BindPaths=/var/lib/notetool-work:/work
+ReadWritePaths=/work
+Environment=HOME=/tmp TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata PATH=/opt/omr-venv/bin:/opt/audiveris/bin:/usr/bin:/bin
+Environment="JAVA_TOOL_OPTIONS=-Xmx1700m -XX:ActiveProcessorCount=2 -Duser.home=/tmp"
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/bin/python3 /opt/omr/serve.py
+MemoryMax=2700M
+RuntimeMaxSec=920
+CPUQuota=180%

@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #f7f4ec;
+  color: #1c1917;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Touch-friendly range sliders for iPadOS / Android tablets */
+input[type='range'].choir-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].choir-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5dec9;
+}
+
+input[type='range'].choir-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #3730a3;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  margin-top: -8px;
+}
+
+input[type='range'].choir-slider.mypart-slider::-webkit-slider-thumb {
+  background: #d97706;
+}
+
+/* Highlight tapped note in OSMD Edit Mode */
+.osmd-score-container [data-selected-note='true'] path,
+.osmd-score-container [data-selected-note='true'] ellipse,
+.osmd-score-container [data-selected-note='true'] rect {
+  fill: #d97706 !important;
+  stroke: #d97706 !important;
+}
+
+.osmd-score-container.edit-mode-active [data-note-id] {
+  cursor: pointer;
+}
+
+.osmd-score-container [data-muted-part='true'] {
+  opacity: 0.34;
+  transition: opacity 150ms ease;
+}
+
+.osmd-score-container [data-mypart-label='true'] {
+  fill: #b45309 !important;
+  font-weight: 700 !important;
+}
+
+.practice-row {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.practice-row button, .practice-row select {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+footer.practice-row button { justify-content: center; }
+.practice-row svg { width: 19px; height: 19px; flex-shrink: 0; }
+.practice-row button:disabled { opacity: .4; }
+.practice-row button[aria-pressed=true] { color: #3730a3; background: #e0e7ff; }
+.practice-row select { background: #f7f4ec; }
+.field { display: block; width: 100%; margin-top: 6px; border: 1px solid #d6cfbf; border-radius: 10px; padding: 10px; min-height: 46px; }
+@media (max-width: 699px) {
+  .practice-row { padding: 4px; gap: 2px; font-size: 13px; }
+  .practice-row button, .practice-row select { padding: 0 6px; min-width: 44px; gap: 4px; }
+  .practice-row button { justify-content: center; }
+  .practice-row .previous { display: none; }
+  .practice-row button span { display: none; }
+  .practice-row button span.truncate { display: inline; }
+  .practice-row select { padding: 0 2px; }
+}
+@media (max-width: 359px) {
+  footer.practice-row button[aria-label="Stop playback"] { display: none; }
+}
+
+.rehearsal { background: #faf8f1; color: #242135; overflow-wrap: anywhere; }
+.rehearsal h1 { font: 500 clamp(38px, 7vw, 74px)/1.08 Georgia, serif; letter-spacing: -.045em; margin: 10px 0; max-width: 70%; }
+.kicker { text-transform: uppercase; font-weight: 700; font-size: 11px; letter-spacing: .13em; color: #514a75; }
+.rehearsal button { min-height: 48px; }
+.section-link { border-top: 1px solid #dedacc; display:flex; align-items:center; gap:16px; width:100%; padding: 12px 0; text-align:left; }
+.section-link:hover { background:#f3f0e7; }
+.staff-art { position:absolute; width:32%; top:20px; right:0; color:#4338ca; opacity:.72; pointer-events:none; }
+@media(max-width:600px) {
+  .staff-art {display:none}
+  .rehearsal h1 {max-width:none}
+}
+
+.songs-window[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  z-index: 60;
+}
+.songs-window::backdrop { background: rgb(25 22 40 / 42%); }
+.songs-window button:focus-visible { outline: 3px solid #4338ca; outline-offset: -3px; }
+.songs-window button:disabled {opacity:.5}

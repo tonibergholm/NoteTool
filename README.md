@@ -1,0 +1,46 @@
+# Choir Noter · NoteTool
+
+Choir Noter turns scores into a private, searchable rehearsal library. Singers can listen to their own line, rehearse a few bars slowly, then mute their part and sing with the others. A director prepares each edition once.
+
+## Start locally
+
+Use Node.js 24 and npm. From the project root run
+
+```sh
+npm ci
+npm run build
+HOST=127.0.0.1 node backend/dist/server.js
+```
+
+Open [Songs](http://localhost:3001/?library=1). Choose **Add song → Import MusicXML** to try a bundled example or select one or more MusicXML, XML or MXL files. For development, run `npm run dev` and use localhost port 5173.
+
+For scans, start Docker and run `npm run omr:build`. The worker targets Linux amd64. On Apple silicon, enable x86 emulation. No OpenAI account or API credits are required.
+
+## Prepare a song
+
+1. Choose **Songs → Add song → PDF or photos**. Select one PDF or several page photos. Drag-free controls let you rotate, reorder or remove photos. A browser that cannot decode a camera format needs JPEG or PNG instead.
+2. Select English, Finnish, Swedish, French, German, Italian or Spanish for lyric recognition. The defaults allow 20 pages and 50 MiB. Test a page before scanning the whole arrangement.
+3. Compare the draft with the original. Check entrances, divisions, repeats, words and any bars flagged for review. Recognition can miss notes even when the measure adds up. Use the note editor for small fixes or export to a notation editor and reimport for structural changes.
+4. Save a rehearsal edition after review. Use the **…** menu in Songs to rename, archive, restore, export or plan a rehearsal. **This week** sets the order, date and director’s message. All active editions are visible to singers.
+
+## Practice
+
+Open Songs, search by title and tap an edition. Select a part, try solo and then mute it. Tap a bar to start there, set a loop, adjust speed or follow lyrics. Notes and practice choices stay in that browser. Save an edition for offline practice on HTTPS or localhost and check it in airplane mode before leaving home. Downloaded copies can outlive an archived edition. Only share music you have permission to distribute.
+
+## Hosting and maintenance
+
+The default server supports a trusted LAN. Loopback with a localhost host header has editor access. LAN visitors can read published editions and send reports. Keep the port private. Use [the hosted setup](deploy/README.md) for private HTTPS access with choir keys.
+
+Completed drafts and editions live in `backend/data` by default. Back up the library while edits are paused. Keep a second copy off the server. Restore into an empty location, verify it and point `DATA_DIR` at that directory. Back up credentials separately.
+
+```sh
+npm run library -- check backend/data
+npm run library -- backup backend/data ../choir-backup
+npm run library -- restore ../choir-backup ../choir-restored
+```
+
+Run `npm test`, `npm run typecheck`, `npm run build` and `npm run test:browser` with Google Chrome installed. See the [design decisions](docs/decisions.md) and [original assessment](docs/choir-overhaul.md).
+
+## License
+
+[MIT](LICENSE) covers NoteTool. Third-party dependencies and separately installed tools retain their own licenses, including Audiveris and PyMuPDF under their respective AGPL terms. The repository contains two small music fixtures. Imported arrangements, recordings and private libraries are outside the software license.

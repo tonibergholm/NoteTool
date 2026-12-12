@@ -1,0 +1,12 @@
+# HTTPS installation
+
+The templates target an Ubuntu x86-64 server running Node.js 24, nginx and systemd. The app listens on loopback. A separate service runs scans without network access. The production URL must have the same base path throughout.
+
+1. Run `npm ci && npm run build` then `(cd frontend && ../node_modules/.bin/vite build --base=/choir/)`. Copy the workspace manifests, lockfile, three dist directories, samples and deploy/scan.py under /opt/notetool/current, preserving paths. Run `npm ci --omit=dev --ignore-scripts` there. Keep application files read-only for the service.
+2. Create a system account named notetool. Give it private writable directories /var/lib/notetool and /var/lib/notetool-work. Create /etc/notetool/site containing `CHOIR_ORIGIN=https://example.org/choir` with the actual domain.
+3. Generate one key per person using `node scripts/choir-key.mts /etc/notetool/keys.json director` or replace director with singer. Run as an administrator in a private terminal. Record the ID and share only the corresponding key privately. After each change, make keys.json root-owned, group notetool, mode 0640. Remove a key’s hash to revoke access. Restart notetool to load changes and end previous sessions. Session cookies expire after one day. Sign out via Songs. Signing out clears downloaded editions in that browser. Personal notes and preferences remain on the device.
+4. Build the scanner with `npm run omr:build`. Export the filesystem of a fresh container from notetool-omr:5.11.0-choir using docker create and docker export. Extract into an empty /opt/notetool-omr on the host. Copy deploy/serve.py into /opt/notetool-omr/opt/omr/. Keep the tree root-owned and include an empty /work mount point inside it. Docker is only needed on the build machine.
+5. Install the service and socket templates in /etc/systemd/system. Run `systemctl daemon-reload` then `systemctl enable --now notetool-omr.socket notetool.service`. Include notetool.conf in the HTTPS server block and check with `nginx -t` before reloading. Keep the upstream port private.
+6. Verify a signed-out request to /choir/api/songs returns 401. Check each role and a single-page scan. Set up regular backups of /var/lib/notetool and /etc/notetool with restricted access. Test a restore before relying on backups.
+
+Without CHOIR_KEYS the server runs in trusted LAN mode. Do not expose that configuration publicly. The key login UI uses the non-root Vite base path. Use a dedicated origin if other applications on the site cannot be trusted with the same browser storage.

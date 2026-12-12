@@ -1,0 +1,26 @@
+{
+  "name": "notetool",
+  "version": "2.0.0",
+  "description": "Choir Noter — Scanned PDF OMR, OSMD Score Viewer & Multi-Part Choir Practice Player",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run build -w shared && concurrently --kill-others --names \"API,WEB\" --prefix-colors \"cyan,magenta\" \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w shared && npm run build -w backend && npm run build -w frontend",
+    "test": "npm run build -w shared && npm run test -w shared && npm run test -w backend && npm run test -w frontend",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "omr:build": "docker build --platform linux/amd64 -t notetool-omr:5.11.0-choir ./omr-worker",
+    "test:browser": "node --experimental-strip-types scripts/browser-test.mts",
+    "library": "node --experimental-strip-types scripts/library.mts"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT"
+}

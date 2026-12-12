@@ -1,0 +1,65 @@
+import { buildPlaybackTimeline, type NormalizedScore } from '@notetool/shared'
+import type { PlaybackConfig } from './audio-provider'
+
+// Render a single pass in mono without requesting samples or recording the device.
+export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
+  const rate = 22050
+  const timeline = buildPlaybackTimeline(score, {
+    tempoScale: config.tempoScale,
+    startMeasure: config.startMeasure,
+    endMeasure: config.endMeasure,
+    countIn: config.countInEnabled
+  })
+  if (timeline.contentEndSec > 900)
+    throw Error('Choose a passage under 15 minutes for export.')
+  const samples = new Float32Array(Math.ceil((timeline.contentEndSec + 0.12) * rate))
+  function add(hz: number, start: number, length: number, gain: number) {
+    const offset = Math.round(start * rate)
+    const size = Math.round(length * rate)
+    const step = (2 * Math.PI * hz) / rate
+    for (let i = 0; i < size && i + offset < samples.length; i++) {
+      const envelope =
+        Math.min(1, i / 100, (size - i) / 240) * (0.55 + 0.45 * Math.exp((-4 * i) / rate))
+      samples[offset + i] +=
+        gain * envelope * (Math.sin(step * i) + 0.2 * Math.sin(2 * step * i))
+    }
+  }
+  const solo = Object.values(config.partMix).some((v) => v.solo)
+  for (const event of timeline.events) {
+    const mix = config.partMix[event.partId]
+    if (!mix || mix.muted || (solo && !mix.solo) || !mix.gain) continue
+    add(
+      440 * 2 ** ((event.soundingMidi - 69) / 12 + mix.octaveShift),
+      event.startSec,
+      event.durationSec,
+      mix.gain
+    )
+  }
+  for (const click of [
+    ...timeline.countInClicks,
+    ...(config.metronomeEnabled ? timeline.metronomeClicks : [])
+  ])
+    add(click.accent ? 1320 : 880, click.timeSec, 0.055, 0.55)
+  let peak = 0
+  for (const x of samples) peak = Math.max(peak, Math.abs(x))
+  if (!peak) throw Error('The mix is silent. Check the selected range and voice levels.')
+  const buffer = new ArrayBuffer(44 + 2 * samples.length)
+  const view = new DataView(buffer)
+  const label = (index: number, name: string) =>
+    new Uint8Array(buffer, index, name.length).set(new TextEncoder().encode(name))
+  label(0, 'RIFF')
+  view.setUint32(4, buffer.byteLength - 8, true)
+  label(8, 'WAVEfmt ')
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, rate, true)
+  view.setUint32(28, rate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  label(36, 'data')
+  view.setUint32(40, 2 * samples.length, true)
+  for (let i = 0; i < samples.length; i++)
+    view.setInt16(44 + 2 * i, Math.round((30000 * samples[i]) / peak), true)
+  return new Blob([buffer], { type: 'audio/wav' })
+}

@@ -1,0 +1,146 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { buildApp } from '../backend/dist/app.js'
+const dataDir = await mkdtemp(tmpdir() + '/choir-test-')
+const { app } = await buildApp({ config: { dataDir } })
+const origin = (await app.listen({ port: 0, host: '127.0.0.1' })) + '/'
+const b = await chromium.launch({ channel: 'chrome' })
+try {
+  for (const title of ['Night Sky', 'Morning Song', 'Evening Song']) {
+    const r = await (
+      await fetch(origin + 'api/samples/jingle-bells-excerpt/open', { method: 'POST' })
+    ).json()
+    const res = await fetch(origin + 'api/jobs/' + r.job.jobId + '/edition', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'If-Match': r.revision },
+      body: JSON.stringify({
+        title,
+        partId: 'P4',
+        reviewed: true,
+        instruction: '',
+        passages: []
+      })
+    })
+    assert.equal(res.status, 201)
+  }
+  const p = await b.newPage({ viewport: { width: 768, height: 895 }, hasTouch: true })
+  p.setDefaultTimeout(5000)
+  const errors: string[] = []
+  p.on('pageerror', (err) => errors.push(err.message))
+  const button = (name: string | RegExp) =>
+    p.getByRole('button', { name, exact: typeof name === 'string' })
+  await p.goto(origin + '?library=1')
+  await button('Manage Night Sky').click()
+  await p.getByLabel('Library name').fill('Northern Sky')
+  await button('Rename').click()
+  await button('Manage Northern Sky').click()
+  await button('Archive').last().click()
+  await button('Archive').first().click()
+  await button('Manage Northern Sky').click()
+  await button('Restore').click()
+  await button('This week').click()
+  await button(/\+ Morning Song/).click()
+  await button(/\+ Northern Sky/).click()
+  await button('Move up').last().click()
+  await p.getByLabel('Director’s note').fill('Please bring your folders.')
+  await button('Save rehearsal').click()
+  await p.getByText('Please bring your folders.').waitFor()
+  await p.goto(origin + '?songs=1')
+  await p.getByText('Please bring your folders.').waitFor()
+  assert.equal(await button('Add song').count(), 0)
+  await p.keyboard.press('Escape')
+  await button('Songs').click()
+  await p.getByLabel('Find a song').fill('northern')
+  await p
+    .getByRole('dialog')
+    .getByRole('button', { name: /Northern Sky/ })
+    .click()
+  await p.getByRole('heading', { name: 'Northern Sky' }).waitFor()
+  await button('View score').click()
+  await button('Songs').click()
+  await p
+    .getByRole('dialog')
+    .getByRole('button', { name: /Morning Song/ })
+    .click()
+  await p.getByRole('heading', { name: 'Morning Song' }).waitFor()
+  await button('View score').click()
+  await p.waitForSelector('[data-mypart-highlight]')
+  for (const [width, height] of [
+    [768, 920],
+    [1024, 680],
+    [390, 844],
+    [320, 640]
+  ]) {
+    await p.setViewportSize({ width, height })
+    await p.waitForFunction(
+      () =>
+        document.querySelector('main')!.getBoundingClientRect().height / innerHeight >= 0.75
+    )
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true
+    )
+  }
+  await button(/Choose bar or loop/).click()
+  await p.getByPlaceholder(/Breathe/).fill('Bright vowels')
+  await button('Save note').click()
+  await p.reload()
+  await button('View score').click()
+  await button(/Bright vowels/).waitFor()
+  await button(/Choose bar or loop/).click()
+  await p.getByText(/Report a problem/).click()
+  await p.getByPlaceholder(/director check/).fill('Check the opening')
+  await button('Send report').click()
+  await p.getByText('Report saved for the director.').waitFor()
+  const reports = await (await fetch(origin + 'api/reports')).json()
+  assert.equal(reports[0].bar, 1)
+  await button('Close passage').click()
+  await button('Songs').click()
+  await button(/Save Morning Song for offline/).click()
+  await button('Offline').waitFor()
+  await button('Close songs').click()
+  await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await p.context().setOffline(true)
+  await p.reload()
+  await button('View score').click()
+  await button('Play').click()
+  await button('Pause').waitFor()
+  await button('Pause').click()
+  await p.context().setOffline(false)
+  await p.goto(origin + '?library=1')
+  await button('Add song').click()
+  const photo = await p.screenshot({ type: 'jpeg' })
+  await p
+    .locator('input[accept*="image"]')
+    .setInputFiles(
+      ['one', 'two'].map((name) => ({
+        name: name + '.jpg',
+        mimeType: 'image/jpeg',
+        buffer: photo
+      }))
+    )
+  await button('Rotate page 1').click()
+  await button('Move page 2 up').click()
+  await button('Remove page 2').click()
+  await p.getByLabel('Lyric language').selectOption('fin')
+  await button('Import MusicXML').click()
+  await p
+    .locator('input[type=file][multiple][accept*=musicxml]')
+    .setInputFiles([
+      'samples/simple-satb-choral.musicxml',
+      'samples/jingle-bells-excerpt.musicxml'
+    ])
+  await p.getByText(/2 of 2 scores saved/).waitFor()
+  await button('View songs').click()
+  await button('Drafts').click()
+  await button('Manage simple-satb-choral').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Passed library, touch, practice, reports and batch import checks')
+} finally {
+  await b.close()
+  app.server.closeAllConnections()
+  await app.close()
+  await rm(dataDir, { recursive: true, force: true })
+}

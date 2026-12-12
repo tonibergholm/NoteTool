@@ -1,0 +1,19 @@
+[Unit]
+Description=Choir Noter
+After=network.target notetool-omr.socket
+Requires=notetool-omr.socket
+[Service]
+User=notetool
+WorkingDirectory=/opt/notetool/current
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4318 DATA_DIR=/var/lib/notetool OMR_WORK_DIR=/var/lib/notetool-work CHOIR_KEYS=/etc/notetool/keys.json
+EnvironmentFile=/etc/notetool/site
+ExecStart=/usr/bin/node backend/dist/server.js
+Restart=on-failure
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/notetool /var/lib/notetool-work
+ProtectHome=yes
+NoNewPrivileges=yes
+UMask=0077
+[Install]
+WantedBy=multi-user.target

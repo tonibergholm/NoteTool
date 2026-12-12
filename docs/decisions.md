@@ -1,0 +1,43 @@
+# Decision Log
+
+## 2026-02-13: Initial Tech Stack Selection
+- **OMR Engine:** Audiveris (CLI) for open-source optical music recognition + Tesseract OCR for text/lyrics.
+- **Rendering:** OpenSheetMusicDisplay (OSMD) for MusicXML rendering.
+- **Playback:** Tone.js / Web Audio API for browser-based synthesis.
+- **Backend Framework:** Fastify (Node.js) with local filesystem job storage for MVP.
+
+## 2026-12-10: Modernization & Practical Choir Practice Decisions
+- **Authoritative MusicXML DOM + Read-Only `NormalizedScore` Projection:**
+  - **Context:** Regenerating full MusicXML from a simplified `NormalizedScore` drops beams, ties across barlines, `treble-8vb` tenor clefs, mixed meters (`4/4` ↔ `7/8`), dynamics, and layout.
+  - **Decision:** Keep MusicXML as the authoritative artifact. Assign stable `id` attributes to `<note>` elements upon import/OMR extraction, apply `EditPatch` operations deterministically to the XML DOM (`@xmldom/xmldom`), and project `NormalizedScore` from that revision.
+- **MusicXML / `.mxl` First-Class Import Alongside PDF OMR:**
+  - **Context:** OMR on complex 8-part choir scans often needs occasional human touch-ups (e.g., MuseScore Studio), and choir practice features must work immediately even when Docker OMR is offline.
+  - **Decision:** Support `.musicxml`/`.xml`/`.mxl` import (`jszip` + `META-INF/container.xml`) directly via `/api/import` and shipped rehearsal fixtures in `samples/`.
+- **Pre-OMR Red-Channel Highlighter Removal (`PyMuPDF` + `Pillow` + `NumPy`):**
+  - **Context:** Real choir PDFs like `Jingle bells.pdf` (30 MiB, 14 pages, iOS scan) have yellow highlighter drawn directly over the singer's staff (`A2`).
+  - **Decision:** Rasterize PDF pages at 300 DPI inside `omr-worker`, extract the Red channel (yellow highlighter maps near white while black ink stays black), deskew, and rebuild a clean multi-page PDF for Audiveris `5.11.0` inside Docker (`--platform linux/amd64`, `--network=none`). Raised upload limit from 20 MiB to **50 MiB** (20 pages max).
+- **Audio Architecture (`smplr` + Web Audio Fallback Behind `AudioProvider`):**
+  - **Context:** Sampled grand piano (`smplr` `SplendidGrandPiano`) gives crisp rhythmic attacks for learning choir entrances, while a zero-network Web Audio polyphonic piano/choir/sine fallback guarantees offline rehearsal reliability.
+  - **Decision:** Implement `ChoirAudioEngine` behind `AudioProvider` using a single shared `AudioContext`, per-part `GainNode` mixer (live mute/solo/volume/octave shift without restarting playback), and lookahead scheduling.
+- **Tablet Compatibility (iPad mini 4 / iPadOS 15.8, iPad mini 5, OnePlus Pad Go):**
+  - **Context:** iPad mini 4 caps at Safari 15.6. Tailwind CSS v4 requires Safari 16.4+, and `crypto.randomUUID()` is undefined over non-HTTPS local LAN HTTP (`http://<mac-ip>:5173`).
+  - **Decision:** Pin **Tailwind CSS v3.4.x**, set Vite `build.target: ['es2020', 'safari15']`, use a pure-JS `generateId()` helper instead of `crypto.randomUUID()`, avoid ES2023+ array methods, unlock `AudioContext` synchronously inside click handlers, and use ≥44×44px touch targets.
+
+## 2026-12-12 · Device practice and offline access
+
+- Keep personal settings and named passages in versioned localStorage entries by job or sample. Persist the measure number on transport transitions. Score edits remain separate.
+- The production service worker caches the app shell and hashed assets. Cache Storage holds only scores explicitly downloaded through the library, excluding diagnostic logs and source PDFs. Offline copies are read-only and refreshed manually. No API responses are intercepted by the worker.
+- Use OSMD instrument visibility for the selected staff while scheduling the full ensemble. The pitch cue uses the built-in piano and respects the selected part's octave shift.
+
+## 2026-12-12 · Rehearsal editions
+
+Save reviewed MusicXML as a separate read-only job with its source revision, voice suggestion, instructions and ordered passages. Keep the draft and its patch history. The server serializes edits in a single process and compares the client's expected revision. The in-memory checkpoint can be rebuilt from the stored XML and patch list.
+
+Export selected editions as a standalone HTML book using the production player's JS and CSS. Embed the music and instructions, omit server logs and exclude personal browser practice data. The book uses local synthesis. This format is intended for private offline distribution and offers no copy protection.
+
+## Rehearsal library and hosting
+
+- Immutable editions, draft history, a versioned rehearsal plan and reports use the single-process file store. Device practice settings use local storage. Offline scores are selected explicitly in Cache Storage.
+- pdf-lib assembles browser-normalized JPEG pages without sending camera metadata to the worker. Audiveris receives one selected lyric language per job.
+- Hosted deployments use random choir keys, SHA-256 digests and transient role sessions. Only directors can import or manage drafts. The server checks authorization independently of the visible controls.
+- A systemd socket runs the same scanner filesystem on hosts without Docker. The service has a private network and bounded memory and runtime.
