@@ -61,3 +61,9 @@ The solo pitch check estimates the fundamental of a single held note and compare
 Use the scheduler's existing note IDs to match MusicXML syllables to pitches and durations, including ties. Render each guide note with local formant synthesis. Keep the attack and closing consonants inside the note duration and compress them at fast tempos. Carry vowels across contiguous notes of the same staff and voice. Use the selected verse where available and the first verse for parts without that verse.
 
 This opt-in mode shares its renderer between Web Audio and WAV export. It requires no speech service, microphone, remote model or recordings of choir members. Pronunciation uses approximate language rules and can be unreliable when syllables are missing or incorrectly split.
+
+## Natural singing guides
+
+Generate English phrases locally with an optional CHiAKi installation. Restrict each pack to one immutable edition by checking the SHA-256 digest of its base MusicXML. Send audio with that edition through the existing library, book and offline flows. Match segments by scheduled note ID and use waveform overlap to change speed while retaining pitch. The model stays off the server and tablet.
+
+For other material the live player blends recorded vowels with the existing consonant synthesis. Both playback paths share the WAV renderer and follow the same part settings.

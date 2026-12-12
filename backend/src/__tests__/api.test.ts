@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -190,14 +191,29 @@ describe('Choir Noter Backend API', () => {
     ).toBe(409)
     expect((await undo(current.revision)).json().musicXml).toBe(initial.musicXml)
     await app.close()
+    const folder = path.join(tmpDataDir, 'jobs', saved.json().job.jobId)
+    const hash = createHash('sha256')
+      .update(fs.readFileSync(path.join(folder, 'base.musicxml')))
+      .digest('hex')
+    const guide = { hash, tempoScale: 0.75, clips: { test: 'AAAA' } }
+    const file = path.join(folder, 'singing-guide.json')
+    fs.writeFileSync(file, JSON.stringify(guide))
     const restarted = await buildApp({ config })
     const copy = (
       await restarted.app.inject({ method: 'GET', url: edition + '/result' })
     ).json()
+    expect(copy.score.guide).toEqual(guide)
     expect(copy.musicXml).toBe(current.musicXml)
     expect(copy.job.edition.revision).toBe(current.revision)
     expect(copy.score.parts[3].notes[0].lyric).toBe('Sing')
     await restarted.app.close()
+    fs.writeFileSync(file, JSON.stringify({ ...guide, hash: 'stale' }))
+    const fresh = await buildApp({ config })
+    const after = (
+      await fresh.app.inject({ method: 'GET', url: '/api/rehearsal/latest' })
+    ).json()
+    expect(after.score.guide).toBeUndefined()
+    await fresh.app.close()
   })
 
   it('links structural revisions by explicit selection and rejects conflicting or missing links', async () => {

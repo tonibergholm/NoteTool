@@ -23,3 +23,9 @@ Choir-access.txt
 *.wav
 *.mscz
 *.mscx
+
+# Private guide renders
+singing-guide.json
+*.m4a
+*.onnx
+*.emb

@@ -48,6 +48,12 @@ async function buildJobResultPayload(
   if (!applied.ok) {
     throw new Error(`Stored patch replay failed: ${applied.error}`)
   }
+  if (job.edition && !patches.length) {
+    applied.score.guide = await store.getGuide(
+      jobId,
+      createHash('sha256').update(baseXml).digest('hex')
+    )
+  }
   const result = {
     revision: key,
     job: { ...job, patchCount: patches.length },
@@ -373,12 +379,10 @@ export async function registerScoreRoutes(
             (sibling.seriesId ?? sibling.sourceId) !==
               (previous.seriesId ?? previous.sourceId)))
       ) {
-        return reply
-          .code(409)
-          .send({
-            error:
-              'That edition is unavailable or belongs to a different song. Reopen Songs and check your selection.'
-          })
+        return reply.code(409).send({
+          error:
+            'That edition is unavailable or belongs to a different song. Reopen Songs and check your selection.'
+        })
       }
       const { title, instruction, partId, passages } = data
       if (

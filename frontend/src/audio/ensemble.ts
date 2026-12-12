@@ -1,10 +1,9 @@
 // Adapted VocalSet sustained vowels (CC BY 4.0). See THIRD_PARTY.md.
 import bank from './vowels.json'
 
-const decoded = new Map<string, Float32Array>()
-function decode(take: (typeof bank)[number]) {
-  const id = take.singer + take.note
-  let pcm = decoded.get(id)
+const decoded = new WeakMap<object, Float32Array>()
+export function decode(take: (typeof bank)[number]) {
+  let pcm = decoded.get(take)
   if (!pcm) {
     const bytes = atob(take.data)
     pcm = new Float32Array(bytes.length)
@@ -12,7 +11,7 @@ function decode(take: (typeof bank)[number]) {
       const code = (bytes.charCodeAt(i) << 24) >> 24
       pcm[i] = (Math.sign(code) * (256 ** (Math.abs(code) / 127) - 1)) / 255
     }
-    decoded.set(id, pcm)
+    decoded.set(take, pcm)
   }
   return pcm
 }

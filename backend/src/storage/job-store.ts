@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import type { EditPatch, ScoreJobRecord } from '@notetool/shared'
+import type { EditPatch, ScoreJobRecord, SingingGuide } from '@notetool/shared'
 
 const SAFE_JOB_ID_RE = /^[a-zA-Z0-9_-]{4,96}$/
 
@@ -84,6 +84,27 @@ export class JobStore {
     const file = path.join(dir, 'base.musicxml')
     await fs.writeFile(file + '.tmp', baseAnnotatedXml, 'utf8')
     await fs.rename(file + '.tmp', file)
+  }
+
+  async getGuide(jobId: string, hash: string): Promise<SingingGuide | undefined> {
+    try {
+      const file = path.join(this.resolveJobDir(jobId), 'singing-guide.json')
+      const data = JSON.parse(await fs.readFile(file, 'utf8'))
+      if (
+        data?.hash === hash &&
+        typeof data.clips === 'object' &&
+        data.clips &&
+        Number.isFinite(data.tempoScale) &&
+        data.tempoScale >= 0.5 &&
+        data.tempoScale <= 2
+      )
+        return data
+    } catch (e) {
+      // A guide is optional and its absence must never prevent reading the score.
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT')
+        console.warn('Cannot load singing guide for', jobId)
+    }
+    return undefined
   }
 
   async getBaseXml(jobId: string): Promise<string | null> {

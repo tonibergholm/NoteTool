@@ -63,7 +63,7 @@ export function Pronunciation({
           onSoundModeChange(lang ? 'classical' : `sing-${language}`)
         }}
       >
-        {lang ? 'Use choir vowels' : 'Sing lyrics · beta'}
+        {lang ? 'Use choir vowels' : 'Sing lyrics'}
       </button>
       {voice ? (
         <button

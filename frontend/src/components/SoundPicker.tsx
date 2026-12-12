@@ -27,9 +27,7 @@ export function SoundPicker({
         onChange={(e) => onSoundModeChange(e.target.value as SoundMode)}
         className="min-h-[44px] rounded-xl border border-border bg-paper px-3 text-sm font-semibold text-ink"
       >
-        <option value="sing-eng">
-          {finnish ? 'Lauletut sanat · beta' : 'Sing lyrics · beta'}
-        </option>
+        <option value="sing-eng">{finnish ? 'Lauletut sanat' : 'Sing lyrics'}</option>
         <option value="classical">
           {finnish ? 'Kuoro · Klassinen' : 'Choir · Classical'}
         </option>

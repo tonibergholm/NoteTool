@@ -1,6 +1,7 @@
+import { guideNote } from './guide'
 import { singingLanguage, syllables } from './syllables'
 import { sing } from './singing'
-import { credit } from './credits'
+import { credit, guideCredit } from './credits'
 import { addRoom } from './room'
 import { voices, phrasing, rate, partSound } from './vocal'
 import { buildPlaybackTimeline, type NormalizedScore } from '@notetool/shared'
@@ -45,12 +46,15 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
     if (words) {
       const offset = Math.round(event.startSec * rate)
       const part = score.parts.find((p) => p.id === event.partId)
-      const pcm = sing(
-        words.get(event.noteId) ?? 'A',
-        midi,
-        event.durationSec,
-        (part?.name ?? '') + event.partId
-      )
+      const pcm =
+        guideNote(score, config, event.partId, event.noteId, event.durationSec) ??
+        sing(
+          words.get(event.noteId) ?? 'A',
+          midi,
+          event.durationSec,
+          (part?.name ?? '') + event.partId,
+          event.noteId
+        )
       for (let i = 0; i < pcm.length && i + offset < samples.length; i++)
         samples[offset + i] += pcm[i] * mix.gain
       continue
@@ -96,8 +100,10 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   for (const x of samples) peak = Math.max(peak, Math.abs(x))
   if (!peak) throw Error('The mix is silent. Check the selected range and voice levels.')
   const pcmEnd = 44 + 2 * samples.length
-  const attribution = config.soundMode === 'classical' || config.soundMode === 'pop'
-  const bytes = new TextEncoder().encode(credit + '\0')
+  const attribution = !!words || config.soundMode === 'classical' || config.soundMode === 'pop'
+  const bytes = new TextEncoder().encode(
+    (score.guide && words ? guideCredit + ' ' + credit : credit) + '\0'
+  )
   const padded = bytes.length + (bytes.length % 2)
   const buffer = new ArrayBuffer(pcmEnd + (attribution ? 20 + padded : 0))
   const view = new DataView(buffer)

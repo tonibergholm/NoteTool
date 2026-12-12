@@ -64,7 +64,16 @@ export interface ScoreStats {
   lyricCount: number
 }
 
+// Private, pre-rendered English guide. Each clip is a 22.05 kHz mono
+// logarithmic PCM segment keyed by the first MusicXML ID in a tied chain.
+export interface SingingGuide {
+  hash: string
+  tempoScale: number
+  clips: Record<string, string>
+}
+
 export interface NormalizedScore {
+  guide?: SingingGuide
   title: string
   composer?: string
   parts: NormalizedPart[]

@@ -1,6 +1,6 @@
 import { isSinging } from '../audio/syllables'
 import { Tuning } from './Tuning'
-import { credit } from '../audio/credits'
+import { credit, guideCredit } from '../audio/credits'
 import { SoundPicker, type SoundProps } from './SoundPicker'
 import { LoopReview, type PreviousLoops } from './LoopReview'
 import { barLabel } from '../bar-labels'
@@ -282,6 +282,8 @@ function scoreHasVoices(piece: ScoreResultPayload, partId: string) {
   )
 }
 interface RehearsalProps extends SoundProps {
+  onGuide: () => void
+  guideActive: boolean
   target?: number
   previousLoops: PreviousLoops | null
   passages: Passage[]
@@ -532,12 +534,31 @@ export function Rehearsal(p: RehearsalProps) {
             </button>
           )}
         </div>
-        {isSinging(p.soundMode) && (
+        {score.guide && (
+          <section className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <button
+              aria-pressed={p.guideActive}
+              onClick={p.onGuide}
+              className="bg-brand-100 text-brand-700 rounded-xl px-4 font-semibold inline-flex gap-2 items-center"
+            >
+              {p.guideActive && <Check size={16} />}
+              {fi ? 'Käytä lauluopasta' : 'Use natural voices'} ·{' '}
+              {Math.round(score.guide.tempoScale * 100)}%
+            </button>
+            <span className="text-muted">
+              {fi
+                ? 'Englanti · 1. säkeistö · Alkuperäinen oktaavi'
+                : 'English · Verse 1 · Original octave'}
+            </span>
+            <span className="text-muted text-xs">Vocal: CHiAKi (DiffSinger)</span>
+          </section>
+        )}
+        {isSinging(p.soundMode) && !(score.guide && p.soundMode === 'sing-eng') && (
           <p className="text-sm text-muted mb-4" role="status">
             {score.parts.find((part) => part.id === p.partId)?.notes.some((n) => n.lyric)
               ? fi
                 ? 'Sanat lauletaan synteettisesti. Harjoittele ensin hitaasti valinnalla Vain minä.'
-                : 'Synthetic singing. Try Only me at a slower tempo to hear the syllables.'
+                : 'Sampled vowels and synthetic consonants. Try Only me at a slower tempo to hear the syllables.'
               : fi
                 ? 'Tälle äänelle ei ole sanoja. Kuulet a-vokaalin.'
                 : 'No lyrics on this staff. You’ll hear Ah.'}
@@ -662,6 +683,7 @@ export function Rehearsal(p: RehearsalProps) {
             {fi ? 'Ääninäytteiden tiedot' : 'Voice sample credits'}
           </summary>
           <p className="break-words">{credit}</p>
+          {score.guide && <p className="break-words">{guideCredit}</p>}
         </details>
       </div>
     </div>

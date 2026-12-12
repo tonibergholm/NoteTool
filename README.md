@@ -4,19 +4,21 @@ Choir Noter turns scores into a private, searchable rehearsal library. Singers c
 
 ## Rehearse a cappella
 
-New songs start with **Choir · Classical** and no reverb. Choose **Choir · Pop** for shorter attacks. Both use recorded vowels from [VocalSet](THIRD_PARTY.md), licensed separately under CC BY 4.0. Choose **Rehearsal room** or **Cathedral** to hear reflections. Each song remembers these choices on this device. Both sampled sounds work offline in rehearsal books and WAV mixes.
+Songs without a prepared guide start with **Choir · Classical** and no reverb. Choose **Choir · Pop** for shorter attacks. Both use recorded vowels from [VocalSet](THIRD_PARTY.md), licensed separately under CC BY 4.0. Choose **Rehearsal room** or **Cathedral** to hear reflections. Each song remembers these choices on this device. Both sampled sounds work offline in rehearsal books and WAV mixes.
 
 Try **Only me** to learn your line, then **Without me** to sing it against the other parts. Synthesized Ah and Ooh, piano, piano on your part with the choir behind you, and pure tones remain available.
 
 - On the rehearsal home screen, choose **Suomi** for Finnish practice controls.
 - Choose **Hear pitch**, then **Check my tuning**. On HTTPS or localhost, grant microphone access to compare a sustained solo note with the entrance. The tuner runs locally for up to 30 seconds. It saves and uploads no audio.
-- Pause in lyrics view to hear the current bar spoken in English, Finnish, Swedish, French, German, Italian or Spanish. This needs lyrics in the score and a local voice installed for the language. Choose **Sing lyrics · beta** for a pitched guide in the same language.
+- Pause in lyrics view to hear the current bar spoken in English, Finnish, Swedish, French, German, Italian or Spanish. This needs lyrics in the score and a local voice installed for the language. Choose **Sing lyrics** for a pitched guide in the same language.
 
 ### Sing the words
 
-In the sound menu, choose **Sing lyrics · beta** and the score's language. Select **Only me**, slow the passage to 70% and open the lyrics view. For songs with numbered verses, the verse selector controls both the displayed words and playback. With the choir enabled each staff sings its own syllables. WAV mixes and offline books use the same local synthesizer.
+In the sound menu, choose **Sing lyrics** and the score's language. Select **Only me**, slow the passage to 70% and open the lyrics view. For songs with numbered verses, the verse selector controls both the displayed words and playback. With the choir enabled each staff sings its own syllables. WAV mixes and offline books use the same voices as the player.
 
-This experimental voice estimates pronunciation from spelling. Short syllables, names, irregular words and high notes can be hard to understand. Check the lyrics against the score after scanning. A part without lyrics uses an open vowel. Choose **Choir · Classical** or **Choir · Pop** to return to the recorded vowel sounds.
+When **Use natural voices** appears, tap it to restore the prepared English voices at their recorded tempo and original octave. The guide follows the mixer, bar selection and loops. Other speeds stretch the recording. Extreme speeds can blur consonants. See [preparing voices](docs/natural-voices.md) to render an edition locally.
+
+Unprepared notes, other languages, additional verses and shifted octaves use recorded vowels with synthesized consonants. The player estimates pronunciation from spelling. Short syllables, names, irregular words and high notes can be hard to understand. Check the lyrics against the score after scanning. A part without lyrics uses an open vowel. Choose **Choir · Classical** or **Choir · Pop** to return to the recorded vowel sounds.
 
 ## Start locally
 

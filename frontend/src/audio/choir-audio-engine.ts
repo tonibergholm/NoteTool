@@ -1,3 +1,4 @@
+import { guideNote } from './guide'
 import { singingLanguage, syllables } from './syllables'
 import { sing } from './singing'
 import { connectRoom } from './room'
@@ -465,7 +466,7 @@ export class ChoirAudioEngine implements AudioProvider {
           this.anchorAudioTime + timelineSec,
           remaining,
           event.noteId,
-          true
+          event.durationSec
         )
       }
       this.nextNoteIdx += 1
@@ -725,7 +726,7 @@ export class ChoirAudioEngine implements AudioProvider {
     when: number,
     durationSec: number,
     noteId: string,
-    resume = false
+    originalDuration = durationSec
   ): void {
     if (!this.ctx) return
     const mix = this.config.partMix[partId]
@@ -760,12 +761,18 @@ export class ChoirAudioEngine implements AudioProvider {
     if (this.words) {
       const part = this.score?.parts.find((p) => p.id === partId)
       const text = this.words.get(noteId) ?? 'A'
-      const pcm = sing(
-        resume ? text.replace(/^[^AaEeIiOoUuV@RFY]+/, '') : text,
-        midi,
-        durationSec,
-        (part?.name ?? '') + partId
-      )
+      const prepared =
+        this.score &&
+        guideNote(this.score, this.config, partId, noteId, originalDuration, durationSec)
+      const pcm =
+        prepared ??
+        sing(
+          originalDuration > durationSec ? text.replace(/^[^AaEeIiOoUuV@RFY]+/, '') : text,
+          midi,
+          durationSec,
+          (part?.name ?? '') + partId,
+          noteId
+        )
       const buffer = this.ctx.createBuffer(1, pcm.length, rate)
       buffer.getChannelData(0).set(pcm)
       const src = this.ctx.createBufferSource()

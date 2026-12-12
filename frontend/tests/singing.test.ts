@@ -1,3 +1,5 @@
+import { guideNote } from '../src/audio/guide'
+import type { PlaybackConfig } from '../src/audio/audio-provider'
 import { describe, expect, it } from 'vitest'
 import { parseMusicXml, lyricLanguages, type LyricLanguage } from '@notetool/shared'
 import { phones, syllables, singingLanguage } from '../src/audio/syllables'
@@ -78,4 +80,41 @@ describe('Sung guide', () => {
     expect(a.byteLength).toBe(b.byteLength)
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false)
   })
+})
+
+it('retimes prepared audio without transposing and falls back when the line changes', () => {
+  const config: PlaybackConfig = {
+    myPartId: 'P',
+    partMix: { P: { gain: 1, muted: false, solo: false, octaveShift: 0 } },
+    loopEnabled: false,
+    countInEnabled: false,
+    metronomeEnabled: false,
+    tempoScale: 1,
+    startMeasure: 1,
+    endMeasure: 1,
+    soundMode: 'sing-eng'
+  }
+  const samples = Int8Array.from({ length: rate }, (_, i) =>
+    Math.round(98 * Math.sin((440 * 2 * Math.PI * i) / rate))
+  )
+  const prepared = {
+    ...score,
+    guide: {
+      hash: 'test',
+      tempoScale: 0.75,
+      clips: { test: Buffer.from(samples).toString('base64') }
+    }
+  }
+  for (const duration of [0.4, 0.75, 1, 1.5]) {
+    const pcm = guideNote(prepared, config, 'P', 'test', duration)!
+    expect(pcm.length).toBe(Math.round(rate * duration))
+    expect(estimateMidi(pcm.slice(800, 4896), rate)).toBeCloseTo(69, 0)
+    expect(guideNote(prepared, config, 'P', 'test', duration, 0.2)?.length).toBe(4410)
+  }
+  expect(guideNote(prepared, { ...config, verse: '2' }, 'P', 'test', 1)).toBeUndefined()
+  expect(
+    guideNote(prepared, { ...config, soundMode: 'sing-fin' }, 'P', 'test', 1)
+  ).toBeUndefined()
+  config.partMix.P.octaveShift = 1
+  expect(guideNote(prepared, config, 'P', 'test', 1)).toBeUndefined()
 })

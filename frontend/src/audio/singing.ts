@@ -1,3 +1,4 @@
+import { layerVowels } from './recorded'
 import { rate } from './vocal'
 
 // Vowel and sonorant resonances in Hz. The first three resonances move
@@ -102,7 +103,7 @@ function plan(phones: string, size: number) {
 
 // Generate a note with a shared pitch trajectory and crossfade its phones.
 // Compress consonants on fast notes, giving the vowel all remaining time.
-export function sing(phones: string, midi: number, duration: number, part: string) {
+export function sing(phones: string, midi: number, duration: number, part: string, id = '') {
   const size = Math.max(1, Math.round(duration * rate))
   const pcm = new Float32Array(size)
   if (!/[AaEeIiOoUuV@RFY]/.test(phones)) phones += 'A'
@@ -223,5 +224,6 @@ export function sing(phones: string, midi: number, duration: number, part: strin
       0.52 *
       Math.tanh((pcm[i] * gain) / 0.52) *
       Math.min(1, i / ramp, (size - 1 - i) / (ramp * 2))
+  layerVowels(pcm, phones, durations, midi, part, id, rate)
   return pcm
 }

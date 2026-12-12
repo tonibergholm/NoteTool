@@ -262,7 +262,9 @@ export default function App() {
         metronomeEnabled: saved?.metronomeEnabled ?? false,
         room: saved?.room ?? ('dry' as const),
         verse: saved?.verse,
-        soundMode: saved?.soundMode ?? ('classical' as const)
+        soundMode:
+          saved?.soundMode ??
+          (nextPayload.score.guide ? ('sing-eng' as const) : ('classical' as const))
       }
       setMyPartId(myPartId)
       setPartMix(config.partMix)
@@ -1111,6 +1113,30 @@ export default function App() {
       >
         {home && edition && payload && myPartId && (
           <Rehearsal
+            guideActive={
+              soundMode === 'sing-eng' &&
+              !verse &&
+              !partMix[myPartId]?.octaveShift &&
+              tempoScale === payload.score.guide?.tempoScale
+            }
+            onGuide={() => {
+              const guide = payload.score.guide
+              if (!guide) return
+              setVerse(undefined)
+              setTempoScale(guide.tempoScale)
+              setSoundMode('sing-eng')
+              setRamp(false)
+              const updated = { ...partMix }
+              for (const [id, mix] of Object.entries(updated))
+                updated[id] = { ...mix, octaveShift: 0 }
+              setPartMix(updated)
+              engine.updateConfig({
+                tempoScale: guide.tempoScale,
+                verse: undefined,
+                soundMode: 'sing-eng',
+                partMix: updated
+              })
+            }}
             target={songsOpen || uploadOpen ? undefined : target}
             room={room}
             onRoomChange={changeRoom}
