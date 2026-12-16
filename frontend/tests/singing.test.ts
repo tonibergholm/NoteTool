@@ -1,3 +1,5 @@
+import { backingLines, sungSection } from '../src/audio/section'
+import { buildPlaybackTimeline } from '@notetool/shared'
 import { guideNote } from '../src/audio/guide'
 import type { PlaybackConfig } from '../src/audio/audio-provider'
 import { describe, expect, it } from 'vitest'
@@ -117,4 +119,85 @@ it('retimes prepared audio without transposing and falls back when the line chan
   ).toBeUndefined()
   config.partMix.P.octaveShift = 1
   expect(guideNote(prepared, config, 'P', 'test', 1)).toBeUndefined()
+})
+
+it('keeps stereo section timing, tuning and attacks consistent when resuming', () => {
+  const event = buildPlaybackTimeline(score, { countIn: false, tempoScale: 1 }).events[0]
+  const config: PlaybackConfig = {
+    startMeasure: 1,
+    endMeasure: 1,
+    myPartId: null,
+    tempoScale: 1,
+    countInEnabled: false,
+    loopEnabled: false,
+    metronomeEnabled: false,
+    soundMode: 'sing-eng',
+    partMix: { P: { gain: 1, muted: false, solo: false, octaveShift: 0 } }
+  }
+  const tone = Int8Array.from({ length: Math.round(event.durationSec * rate) }, (_, i) =>
+    Math.round(92 * Math.sin((440 * 2 * Math.PI * i) / rate))
+  )
+  const guide = {
+    hash: 'test',
+    tempoScale: 1,
+    clips: {
+      [event.noteId]: Buffer.from(tone).toString('base64')
+    }
+  }
+  for (const piece of [score, { ...score, guide }]) {
+    const channels = sungSection(piece, config, event, 'A', 69)
+    const resumed = sungSection(piece, config, event, 'A', 69, undefined, 0.1)
+    expect(channels[0].some((x, i) => x !== channels[1][i])).toBe(true)
+    channels.forEach((pcm, i) => {
+      expect(pcm.length).toBe(tone.length)
+      expect(pcm.every(Number.isFinite)).toBe(true)
+      expect(pcm[0] === 0 && pcm[pcm.length - 1] === 0).toBe(true)
+      expect(estimateMidi(pcm.slice(2000, 6096), rate)).toBeCloseTo(69, 0)
+      expect(resumed[i]).toEqual(pcm.slice(-2205))
+    })
+  }
+})
+
+it('only softens repeated backing syllables under an audible, separate lyric line', () => {
+  const note = buildPlaybackTimeline(score, { countIn: false, tempoScale: 1 }).events[0]
+  const words = new Map([
+    ['a', 'JIN'],
+    ['b', '@'],
+    ['c', 'dA'],
+    ['d', 'JIN'],
+    ['e', 'bElz']
+  ])
+  const events = [...words.keys()].map((noteId) => ({
+    ...note,
+    noteId,
+    partId: noteId === 'e' ? 'lead' : 'P'
+  }))
+  const lines = backingLines(events, words)
+  expect(lines.get('a')).toEqual(['lead'])
+  expect(lines.has('e')).toBe(false)
+  expect(backingLines(events.slice(0, 4), words).size).toBe(0)
+  const mix = { gain: 1, muted: false, solo: false, octaveShift: 0 } as const
+  const render = (mine: string | null, muted: boolean, solo: boolean) =>
+    sungSection(
+      score,
+      {
+        startMeasure: 1,
+        endMeasure: 1,
+        myPartId: mine,
+        tempoScale: 1,
+        countInEnabled: false,
+        loopEnabled: false,
+        metronomeEnabled: false,
+        soundMode: 'sing-eng',
+        partMix: { P: { ...mix, solo }, lead: { ...mix, muted } }
+      },
+      events[0],
+      'JIN',
+      69,
+      lines.get('a')
+    )[0].reduce((sum, x) => sum + x * x, 0)
+  const full = render('P', false, false)
+  expect(render(null, false, false)).toBeLessThan(full / 2)
+  expect(render(null, true, false)).toBe(full)
+  expect(render(null, false, true)).toBe(full)
 })

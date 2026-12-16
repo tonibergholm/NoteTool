@@ -1,11 +1,11 @@
-import { guideNote } from './guide'
+import { backingLines, sungSection } from './section'
 import { singingLanguage, syllables } from './syllables'
-import { sing } from './singing'
 import { connectRoom } from './room'
 import { rate, voices, phrasing, vocalBuffer, partSound } from './vocal'
 import {
   buildPlaybackTimeline,
   type NormalizedScore,
+  type ScheduledNoteEvent,
   type PlaybackTimeline
 } from '@notetool/shared'
 import { CacheStorage, SplendidGrandPiano } from 'smplr'
@@ -35,6 +35,7 @@ function getAudioContextCtor(): typeof AudioContext | null {
 }
 
 export class ChoirAudioEngine implements AudioProvider {
+  private backing?: Map<string, string[]>
   private words?: Map<string, string>
   private ctx: AudioContext | null = null
   private clearRoom?: () => void
@@ -191,7 +192,10 @@ export class ChoirAudioEngine implements AudioProvider {
     this.stop()
     this.score = score
     const totalMeasures = Math.max(1, score.measures.length)
-    this.config.startMeasure = Math.max(1, Math.min(totalMeasures, this.config.startMeasure))
+    this.config.startMeasure = Math.max(
+      1,
+      Math.min(totalMeasures, this.config.startMeasure)
+    )
     this.config.endMeasure = Math.max(
       this.config.startMeasure,
       Math.min(totalMeasures, this.config.endMeasure || totalMeasures)
@@ -435,6 +439,7 @@ export class ChoirAudioEngine implements AudioProvider {
       endMeasure: this.config.endMeasure,
       countIn: this.config.countInEnabled
     })
+    this.backing = this.words && backingLines(this.timeline.events, this.words)
   }
 
   private resetIndicesToTime(timelineSec: number, skipCountIn: boolean): void {
@@ -460,14 +465,7 @@ export class ChoirAudioEngine implements AudioProvider {
       const event = this.timeline.events[this.nextNoteIdx]
       const remaining = event.startSec + event.durationSec - timelineSec
       if (this.status === 'playing' && remaining > eps) {
-        this.scheduleNoteEvent(
-          event.partId,
-          event.soundingMidi,
-          this.anchorAudioTime + timelineSec,
-          remaining,
-          event.noteId,
-          event.durationSec
-        )
+        this.scheduleNoteEvent(event, this.anchorAudioTime + timelineSec, remaining)
       }
       this.nextNoteIdx += 1
     }
@@ -580,7 +578,9 @@ export class ChoirAudioEngine implements AudioProvider {
       }
     }
     if (this.foregroundGain) {
-      const fgGain = this.config.myPartId ? this.getEffectivePartGain(this.config.myPartId) : 0
+      const fgGain = this.config.myPartId
+        ? this.getEffectivePartGain(this.config.myPartId)
+        : 0
       this.foregroundGain.gain.setTargetAtTime(fgGain, now, 0.015)
     }
   }
@@ -677,7 +677,11 @@ export class ChoirAudioEngine implements AudioProvider {
     }
   }
 
-  private scheduleUntil(now: number, horizonTimelineSec: number, tl = this.timeline!): void {
+  private scheduleUntil(
+    now: number,
+    horizonTimelineSec: number,
+    tl = this.timeline!
+  ): void {
     // 1. Schedule count-in clicks
     while (
       this.nextCountInIdx < tl.countInClicks.length &&
@@ -695,7 +699,11 @@ export class ChoirAudioEngine implements AudioProvider {
     ) {
       const click = tl.metronomeClicks[this.nextMetroIdx]
       if (this.config.metronomeEnabled) {
-        this.scheduleMetronomeClick(this.scheduleAnchor + click.timeSec, click.accent, false)
+        this.scheduleMetronomeClick(
+          this.scheduleAnchor + click.timeSec,
+          click.accent,
+          false
+        )
       }
       this.nextMetroIdx += 1
     }
@@ -708,26 +716,18 @@ export class ChoirAudioEngine implements AudioProvider {
       const ev = tl.events[this.nextNoteIdx]
       const audioStart = this.scheduleAnchor + ev.startSec
       if (audioStart >= now - 0.04) {
-        this.scheduleNoteEvent(
-          ev.partId,
-          ev.soundingMidi,
-          Math.max(now, audioStart),
-          ev.durationSec,
-          ev.noteId
-        )
+        this.scheduleNoteEvent(ev, Math.max(now, audioStart))
       }
       this.nextNoteIdx += 1
     }
   }
 
   private scheduleNoteEvent(
-    partId: string,
-    baseMidi: number,
+    event: ScheduledNoteEvent,
     when: number,
-    durationSec: number,
-    noteId: string,
-    originalDuration = durationSec
+    durationSec = event.durationSec
   ): void {
+    const { partId, soundingMidi: baseMidi, noteId } = event
     if (!this.ctx) return
     const mix = this.config.partMix[partId]
     const octaveShift = mix?.octaveShift ?? 0
@@ -758,23 +758,18 @@ export class ChoirAudioEngine implements AudioProvider {
     const partGain = this.getOrCreatePartGain(partId)
     if (!partGain) return
 
-    if (this.words) {
-      const part = this.score?.parts.find((p) => p.id === partId)
-      const text = this.words.get(noteId) ?? 'A'
-      const prepared =
-        this.score &&
-        guideNote(this.score, this.config, partId, noteId, originalDuration, durationSec)
-      const pcm =
-        prepared ??
-        sing(
-          originalDuration > durationSec ? text.replace(/^[^AaEeIiOoUuV@RFY]+/, '') : text,
-          midi,
-          durationSec,
-          (part?.name ?? '') + partId,
-          noteId
-        )
-      const buffer = this.ctx.createBuffer(1, pcm.length, rate)
-      buffer.getChannelData(0).set(pcm)
+    if (this.words && this.score) {
+      const channels = sungSection(
+        this.score,
+        this.config,
+        event,
+        this.words.get(noteId) ?? 'A',
+        midi,
+        this.backing?.get(noteId),
+        durationSec
+      )
+      const buffer = this.ctx.createBuffer(2, channels[0].length, rate)
+      channels.forEach((pcm, i) => buffer.getChannelData(i).set(pcm))
       const src = this.ctx.createBufferSource()
       src.buffer = buffer
       src.connect(partGain)

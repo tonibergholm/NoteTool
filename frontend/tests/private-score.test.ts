@@ -51,13 +51,13 @@ it.skipIf(!input)(
           }
           vi.advanceTimersByTime(start + Math.round((anchor + duration) * 1000) - Date.now())
           const passNotes = notes.mock.calls.filter(
-            (call) => call[2] >= anchor - 0.001 && call[2] < anchor + duration - 0.001
+            (call) => call[1] >= anchor - 0.001 && call[1] < anchor + duration - 0.001
           )
           expect(passNotes).toHaveLength(timeline.events.length)
           timeline.events.forEach((event, i) => {
-            expect(passNotes[i][0]).toBe(event.partId)
-            expect(passNotes[i][1]).toBe(event.soundingMidi)
-            expect(passNotes[i][2]).toBeCloseTo(anchor + event.startSec, 3)
+            expect(passNotes[i][0].partId).toBe(event.partId)
+            expect(passNotes[i][0].soundingMidi).toBe(event.soundingMidi)
+            expect(passNotes[i][1]).toBeCloseTo(anchor + event.startSec, 3)
           })
         }
         engine.stop()

@@ -1,6 +1,5 @@
-import { guideNote } from './guide'
+import { backingLines, sungSection } from './section'
 import { singingLanguage, syllables } from './syllables'
-import { sing } from './singing'
 import { credit, guideCredit } from './credits'
 import { addRoom } from './room'
 import { voices, phrasing, rate, partSound } from './vocal'
@@ -20,7 +19,13 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   const samples = new Float32Array(
     Math.ceil(
       (timeline.contentEndSec +
-        (config.room === 'church' ? 2.6 : config.room === 'studio' ? 0.65 : 0.12)) *
+        (config.room === 'church'
+          ? 2.6
+          : config.room === 'hall'
+            ? 1.7
+            : config.room === 'studio'
+              ? 0.65
+              : 0.12)) *
         rate
     )
   )
@@ -38,6 +43,7 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   }
   const lang = singingLanguage(config.soundMode)
   const words = lang ? syllables(score, lang, config.verse) : undefined
+  const backing = words && backingLines(timeline.events, words)
   const solo = Object.values(config.partMix).some((v) => v.solo)
   for (const event of timeline.events) {
     const mix = config.partMix[event.partId]
@@ -45,18 +51,16 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
     const midi = Math.max(24, Math.min(108, event.soundingMidi + 12 * mix.octaveShift))
     if (words) {
       const offset = Math.round(event.startSec * rate)
-      const part = score.parts.find((p) => p.id === event.partId)
-      const pcm =
-        guideNote(score, config, event.partId, event.noteId, event.durationSec) ??
-        sing(
-          words.get(event.noteId) ?? 'A',
-          midi,
-          event.durationSec,
-          (part?.name ?? '') + event.partId,
-          event.noteId
-        )
-      for (let i = 0; i < pcm.length && i + offset < samples.length; i++)
-        samples[offset + i] += pcm[i] * mix.gain
+      const [left, right] = sungSection(
+        score,
+        config,
+        event,
+        words.get(event.noteId) ?? 'A',
+        midi,
+        backing?.get(event.noteId)
+      )
+      for (let i = 0; i < left.length && i + offset < samples.length; i++)
+        samples[offset + i] += (left[i] + right[i]) * 0.5 * mix.gain
       continue
     }
     const style = partSound(config.soundMode, config.myPartId === event.partId)
@@ -100,7 +104,8 @@ export function practiceMix(score: NormalizedScore, config: PlaybackConfig) {
   for (const x of samples) peak = Math.max(peak, Math.abs(x))
   if (!peak) throw Error('The mix is silent. Check the selected range and voice levels.')
   const pcmEnd = 44 + 2 * samples.length
-  const attribution = !!words || config.soundMode === 'classical' || config.soundMode === 'pop'
+  const attribution =
+    !!words || config.soundMode === 'classical' || config.soundMode === 'pop'
   const bytes = new TextEncoder().encode(
     (score.guide && words ? guideCredit + ' ' + credit : credit) + '\0'
   )

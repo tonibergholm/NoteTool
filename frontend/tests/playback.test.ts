@@ -67,7 +67,7 @@ it('keeps the paused beat at half speed and resumes the remainder of a held note
   notes.mockClear()
   await engine.play(score)
   expect(notes).toHaveBeenCalledTimes(1)
-  expect(notes.mock.calls[0][3]).toBeCloseTo(2)
+  expect(notes.mock.calls[0][2]).toBeCloseTo(2)
 })
 
 it.each([0.75, 1])(
@@ -86,7 +86,7 @@ it.each([0.75, 1])(
       const next = 0.06 + (n * 2) / tempoScale
       vi.advanceTimersByTime(Math.floor((next - 0.1) * 1000) - Date.now() + origin)
       expect(notes).toHaveBeenCalledTimes(n + 1)
-      expect(notes.mock.calls[n][2]).toBeCloseTo(next)
+      expect(notes.mock.calls[n][1]).toBeCloseTo(next)
     }
   }
 )
@@ -108,7 +108,7 @@ it('steps up at the audible loop boundary, once per pass and never above full sp
   vi.advanceTimersByTime(5000)
   expect(faster.mock.calls).toEqual([[0.95], [1]])
   expect(notes).toHaveBeenCalledTimes(4)
-  expect(notes.mock.calls[3][2]).toBeCloseTo(0.06 + 2 / 0.9 + 2 / 0.95 + 2)
+  expect(notes.mock.calls[3][1]).toBeCloseTo(0.06 + 2 / 0.9 + 2 / 0.95 + 2)
 })
 
 it.each(['pure', 'choir', 'ooh', 'classical', 'pop'] as const)(
@@ -151,10 +151,10 @@ it.each([0.75, 1])(
       const beat = 0.06 + (3.75 * n) / tempoScale
       advance(beat + 0.07)
       expect(engine.getSnapshot().currentMeasure).toBe(1)
-      expect(notes.mock.calls[2 * n][2]).toBeCloseTo(beat)
+      expect(notes.mock.calls[2 * n][1]).toBeCloseTo(beat)
       advance(beat + 2 / tempoScale + 0.07)
       expect(engine.getSnapshot().currentMeasure).toBe(2)
-      expect(notes.mock.calls[2 * n + 1][2]).toBeCloseTo(beat + 2 / tempoScale)
+      expect(notes.mock.calls[2 * n + 1][1]).toBeCloseTo(beat + 2 / tempoScale)
     }
     expect(notes).toHaveBeenCalledTimes(20)
   }
@@ -200,7 +200,7 @@ it('checks solo pitches and rejects silence', () => {
   }
 })
 it('keeps dry attacks and lets cathedral reflections outlast the rehearsal room', () => {
-  function tail(room: 'church' | 'studio' | 'dry') {
+  function tail(room: 'church' | 'studio' | 'hall' | 'dry') {
     const signal = new Float32Array(2 * rate)
     signal[0] = 1
     addRoom(signal, rate, room)
@@ -208,5 +208,7 @@ it('keeps dry attacks and lets cathedral reflections outlast the rehearsal room'
     return signal.slice(rate).reduce((s, x) => s + x * x, 0)
   }
   expect(tail('dry')).toBe(0)
+  expect(tail('hall')).toBeGreaterThan(tail('studio'))
+  expect(tail('hall')).toBeLessThan(tail('church'))
   expect(tail('church')).toBeGreaterThan(tail('studio') + 0.00001)
 })

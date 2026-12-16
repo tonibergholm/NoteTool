@@ -260,7 +260,7 @@ export default function App() {
         loopEnabled: saved?.loopEnabled ?? false,
         countInEnabled: saved?.countInEnabled ?? true,
         metronomeEnabled: saved?.metronomeEnabled ?? false,
-        room: saved?.room ?? ('dry' as const),
+        room: saved?.room ?? (nextPayload.score.guide ? ('hall' as const) : ('dry' as const)),
         verse: saved?.verse,
         soundMode:
           saved?.soundMode ??

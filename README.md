@@ -4,7 +4,7 @@ Choir Noter turns scores into a private, searchable rehearsal library. Singers c
 
 ## Rehearse a cappella
 
-Songs without a prepared guide start with **Choir · Classical** and no reverb. Choose **Choir · Pop** for shorter attacks. Both use recorded vowels from [VocalSet](THIRD_PARTY.md), licensed separately under CC BY 4.0. Choose **Rehearsal room** or **Cathedral** to hear reflections. Each song remembers these choices on this device. Both sampled sounds work offline in rehearsal books and WAV mixes.
+Songs without a prepared guide start with **Choir · Classical** and no reverb. Choose **Choir · Pop** for shorter attacks. Both use recorded vowels from [VocalSet](THIRD_PARTY.md), licensed separately under CC BY 4.0. Choose **Rehearsal room**, **Concert hall** or **Cathedral** to hear reflections. New sessions with a prepared guide default to **Concert hall**. **Sing lyrics** layers a clear central voice with quieter, independently timed voices on either side. The same phrasing and room are mixed down to mono in practice downloads. Each song remembers these choices on this device. Both sampled sounds work offline in rehearsal books and WAV mixes.
 
 Try **Only me** to learn your line, then **Without me** to sing it against the other parts. Synthesized Ah and Ooh, piano, piano on your part with the choir behind you, and pure tones remain available.
 

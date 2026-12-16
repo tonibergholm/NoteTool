@@ -60,6 +60,7 @@ export function SoundPicker({
       >
         <option value="dry">{finnish ? 'Ei kaikua' : 'No reverb'}</option>
         <option value="studio">{finnish ? 'Harjoitussali' : 'Rehearsal room'}</option>
+        <option value="hall">{finnish ? 'Konserttisali' : 'Concert hall'}</option>
         <option value="church">{finnish ? 'Katedraali' : 'Cathedral'}</option>
       </select>
     </div>

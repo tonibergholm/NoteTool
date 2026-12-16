@@ -78,7 +78,7 @@ function resonator() {
   }
 }
 
-function plan(phones: string, size: number) {
+export function phoneLengths(phones: string, size: number) {
   const nucleus = phones.search(/[AaEeIiOoUuV@RFY]/)
   const lengths = Array.from(phones, (phone, i) =>
     i === nucleus
@@ -107,7 +107,7 @@ export function sing(phones: string, midi: number, duration: number, part: strin
   const size = Math.max(1, Math.round(duration * rate))
   const pcm = new Float32Array(size)
   if (!/[AaEeIiOoUuV@RFY]/.test(phones)) phones += 'A'
-  const durations = plan(phones, size)
+  const durations = phoneLengths(phones, size)
   let seed = 3187
   for (const char of part + phones) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) | 0
   const scale = /sop|^[s]\d/i.test(part)
@@ -209,7 +209,7 @@ export function sing(phones: string, midi: number, duration: number, part: strin
             ? 0
             : Math.min(1, (pos - 0.55) * 35, (1 - pos) * 3)
           : Math.min(1, pos * 6, (1 - pos) * 5)
-        sample += env * x * gain * (phone === 's' || phone === 'z' ? 0.095 : 0.157)
+        sample += env * x * gain * (phone === 's' || phone === 'z' ? 0.072 : 0.09)
       }
       const release = Math.min(1, (size - i) / Math.min(size * 0.18, rate * 0.048))
       pcm[i] = sample * (0.97 - (0.12 * i) / size) * (0.52 + 0.48 * release)
